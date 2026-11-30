@@ -148,6 +148,15 @@ export function createDemoBackend() {
         requireAdmin(db);
         return [...db.messages].sort((a, b) => b.created_at.localeCompare(a.created_at));
       },
+      async resetPassword(userId) {
+        const db = load();
+        requireAdmin(db);
+        const u = db.users.find((x) => x.id === userId);
+        if (!u) throw new Error("Membre introuvable.");
+        u.password = Math.random().toString(36).slice(2, 12);
+        save(db);
+        return { password: u.password };
+      },
       async setMessageStatus(id, status) {
         const db = load();
         requireAdmin(db);

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
-import { api, isDemo } from "../lib/backend.js";
+import { api } from "../lib/backend.js";
 import { TRACKS } from "../content/index.js";
 import TrackIcon from "../components/TrackIcon.jsx";
 
 export default function Profile() {
-  const { profile, user, refreshProfile } = useAuth();
+  const { profile, user, refreshProfile, mode } = useAuth();
   const [form, setForm] = useState({ full_name: "", phone: "", interests: [] });
   const [state, setState] = useState("idle");
   const [pwd, setPwd] = useState("");
+  const [currentPwd, setCurrentPwd] = useState("");
   const [pwdState, setPwdState] = useState("");
 
   useEffect(() => {
@@ -36,8 +37,9 @@ export default function Profile() {
     e.preventDefault();
     if (pwd.length < 8) return setPwdState("Le mot de passe doit contenir au moins 8 caractères.");
     try {
-      await api.updatePassword(pwd);
+      await api.updatePassword(pwd, currentPwd);
       setPwd("");
+      setCurrentPwd("");
       setPwdState("Mot de passe mis à jour ✓");
     } catch (err) {
       setPwdState(err.message);
@@ -97,10 +99,12 @@ export default function Profile() {
         </div>
       </form>
 
-      {!isDemo && (
+      {mode === "api" && (
         <form onSubmit={changePassword} className="card space-y-4 p-5 sm:p-7">
           <h2 className="font-bold">Changer mon mot de passe</h2>
-          <input type="password" className="input max-w-sm" placeholder="Nouveau mot de passe" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
+          <p className="text-sm text-slate-500">Si vous avez reçu un mot de passe provisoire, remplacez-le ici.</p>
+          <input type="password" className="input max-w-sm" placeholder="Mot de passe actuel" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} autoComplete="current-password" />
+          <input type="password" className="input max-w-sm" placeholder="Nouveau mot de passe (8 caractères minimum)" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
           <div className="flex items-center gap-3">
             <button className="btn-secondary">Mettre à jour</button>
             {pwdState && <span className="text-sm text-slate-600">{pwdState}</span>}

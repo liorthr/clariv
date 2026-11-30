@@ -36,7 +36,7 @@ export default function Login() {
         else navigate("/", { replace: true });
       } else {
         await api.auth.resetPassword(form.email);
-        setInfo("Si un compte existe avec cet email, vous allez recevoir un lien pour choisir un nouveau mot de passe.");
+        setInfo("Demande envoyée. Si un compte existe avec cet email, l'équipe Clariv vous transmettra un mot de passe provisoire.");
       }
     } catch (err) {
       setError(err.message || "Une erreur est survenue.");
@@ -48,7 +48,7 @@ export default function Login() {
   const titles = {
     signin: ["Bon retour parmi nous", "Connectez-vous pour reprendre votre formation."],
     signup: ["Créer votre compte", "Accédez à tous les parcours et suivez votre progression."],
-    reset: ["Mot de passe oublié", "Entrez votre email pour recevoir un lien de réinitialisation."],
+    reset: ["Mot de passe oublié", "Entrez votre email : l'équipe Clariv vous enverra un mot de passe provisoire."],
   };
 
   return (
@@ -100,7 +100,7 @@ export default function Login() {
 
               <button type="submit" disabled={busy} className="btn-primary btn-lg w-full">
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {mode === "signin" ? "Se connecter" : mode === "signup" ? "Créer mon compte" : "Envoyer le lien"}
+                {mode === "signin" ? "Se connecter" : mode === "signup" ? "Créer mon compte" : "Envoyer la demande"}
               </button>
             </form>
 

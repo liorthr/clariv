@@ -1,6 +1,7 @@
 # Clariv — plateforme de formation IA
 
-Plateforme de formation « Apprendre à générer des revenus avec l'IA », migrée depuis Base44 et entièrement refondue.
+Plateforme « Apprendre à générer des revenus avec l'IA », migrée depuis Base44 et entièrement refondue.
+**100 % gratuite à héberger** : site, serveur et base de données sur l'offre gratuite de Cloudflare (sans carte bancaire).
 
 | Adresse | Contenu | Accès |
 |---|---|---|
@@ -11,49 +12,54 @@ Plateforme de formation « Apprendre à générer des revenus avec l'IA », migr
 | `/lecon/:parcours/:leçon` | Cours, conseils, exercice pratique, notes personnelles, quiz de validation | Connecté |
 | `/aide` | FAQ + formulaire de contact | Connecté |
 | `/profil` | Nom, téléphone, objectifs, mot de passe | Connecté |
-| `/admin` | Membres, progression, prospects (export CSV), messages | Admin |
+| `/admin` | Membres (+ réinitialisation de mot de passe), progression, prospects (export CSV), messages | Admin |
 | `/merci` | Page de retour après paiement (Stripe, plus tard) | Public |
 
-**Contenu** : 6 parcours, 29 leçons, 98 questions de quiz — dans `src/content/` (un fichier par parcours, facile à modifier).
+**Contenu** : 6 parcours, 29 leçons, 98 questions de quiz, dans `src/content/` (un fichier par parcours).
 Une leçon se débloque quand le quiz de la précédente est réussi à 60 %.
 
-## Technique
+## Architecture
 
-React + Vite + Tailwind CSS · base de données et comptes : **Supabase** (offre gratuite).
+- `src/` : le site (React + Vite + Tailwind CSS)
+- `functions/api/[[path]].js` : le serveur (Cloudflare Pages Functions) : comptes, sessions, progression, prospects, messages, admin
+- Base de données : **Cloudflare D1** (SQLite). Les tables sont créées automatiquement au premier lancement.
+- Sécurité : mots de passe hachés (PBKDF2 + sel), session en cookie `HttpOnly`, blocage après 8 essais ratés, protection CSRF, accès admin contrôlé côté serveur.
 
-Sans configuration Supabase, l'application tourne en **mode démo** : tout est enregistré dans le navigateur
-(le premier compte créé devient administrateur). Pratique pour tester, à ne pas utiliser en production.
+Si la base n'est pas branchée, le site passe automatiquement en **mode démo** (données dans le navigateur, bandeau jaune).
 
-## Brancher la base de données (Supabase, gratuit)
+## Mise en ligne sur Cloudflare (gratuit)
 
-1. Créer un projet sur https://supabase.com (région Europe).
-2. **SQL Editor** → coller le contenu de `supabase/schema.sql` → **Run**.
-3. **Authentication → Sign In / Providers → Email** : désactiver « Confirm email » si vous voulez que les nouveaux inscrits accèdent directement à la plateforme (sinon ils doivent cliquer sur un lien reçu par email).
-4. **Authentication → URL Configuration** : mettre l'adresse du site en ligne dans « Site URL ».
-5. Récupérer l'URL du projet et la clé publique (**Project Settings → API**) et les mettre dans les variables d'environnement :
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=xxxx
-   ```
-6. Créer votre compte sur le site, puis dans le SQL Editor :
-   ```sql
-   update public.profiles set is_admin = true where email = 'votre@email.com';
-   ```
+1. Créer un compte sur https://dash.cloudflare.com/sign-up (gratuit, sans carte bancaire).
+2. **Storage & Databases → D1 → Create** : nommer la base `clariv`.
+3. **Workers & Pages → Create → Pages → Connect to Git** : choisir le dépôt `liorthr/clariv`.
+   - Framework preset : **Vite** (ou commande `npm run build`, dossier `dist`).
+   - Cliquer sur **Save and Deploy**.
+4. Dans le projet Pages → **Settings → Bindings → Add → D1 database** : nom de variable **`DB`**, base `clariv` (en Production).
+5. **Settings → Variables and Secrets → Add** : `ADMIN_EMAIL` = votre email (ce compte sera administrateur).
+6. **Deployments → … → Retry deployment** pour prendre en compte la base et la variable.
+7. Le site est en ligne sur `https://clariv.pages.dev` (ou un nom proche). Créez votre compte avec l'email admin.
+
+Chaque modification envoyée sur GitHub est remise en ligne automatiquement. Un nom de domaine se branche dans **Custom domains**.
+
+## Mot de passe oublié
+
+Pas de service d'email payant : la demande apparaît dans **Admin → Messages**. L'admin clique sur
+**Membres → Réinitialiser le mot de passe**, transmet le mot de passe provisoire au membre, qui le change dans son profil.
 
 ## Lancer en local
 
 ```bash
 npm install
-cp .env.example .env   # facultatif : sans clés = mode démo
-npm run dev
+npm run dev               # site seul, en mode démo
+npm run dev:cloudflare    # site + serveur + base D1 locale (http://localhost:8788)
 ```
 
-## Mise en ligne (Vercel, gratuit)
+## Limites de l'offre gratuite Cloudflare
 
-vercel.com → Add New → Project → importer `liorthr/clariv` → ajouter les 2 variables d'environnement → Deploy.
-Le fichier `vercel.json` gère les adresses de la plateforme. Chaque modification poussée sur GitHub est mise en ligne automatiquement.
+Environ 100 000 requêtes par jour et 500 Mo de base de données : largement suffisant pour des milliers de membres.
+Au-delà, l'offre payante démarre à 5 $/mois.
 
 ## Stripe (plus tard)
 
 Le point de branchement est indiqué dans `src/pages/form/Funnel.jsx` (étape de création du compte) ; le champ `plan`
-de la table `profiles` est prévu pour distinguer les accès gratuits et payants.
+de la table `users` est prévu pour distinguer les accès gratuits et payants.

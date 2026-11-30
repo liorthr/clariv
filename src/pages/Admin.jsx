@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Users, UserPlus, Mail, CheckCircle2, Download, Loader2 } from "lucide-react";
+import { Users, UserPlus, Mail, CheckCircle2, Download } from "lucide-react";
 import { api } from "../lib/backend.js";
 import { TRACKS, getTrack } from "../content/index.js";
 import Spinner from "../components/Spinner.jsx";
@@ -43,6 +43,7 @@ export default function Admin() {
   const [tab, setTab] = useState("overview");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [resetFor, setResetFor] = useState(null);
 
   const load = async () => {
     try {
@@ -95,6 +96,16 @@ export default function Admin() {
   const setStatus = async (id, status) => {
     await api.admin.setMessageStatus(id, status);
     setData((d) => ({ ...d, messages: d.messages.map((m) => (m.id === id ? { ...m, status } : m)) }));
+  };
+
+  const resetPassword = async (p) => {
+    if (!window.confirm(`Générer un nouveau mot de passe provisoire pour ${p.email} ? L'ancien ne fonctionnera plus.`)) return;
+    try {
+      const { password } = await api.admin.resetPassword(p.id);
+      setResetFor({ id: p.id, password });
+    } catch (e) {
+      alert(e.message);
+    }
   };
 
   const exportLeads = () => {
@@ -169,7 +180,7 @@ export default function Admin() {
 
       {tab === "members" && (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-medium">Membre</th>
@@ -177,6 +188,7 @@ export default function Admin() {
                 <th className="px-5 py-3 font-medium">Objectifs</th>
                 <th className="px-5 py-3 font-medium">Progression</th>
                 <th className="px-5 py-3 font-medium">Dernière activité</th>
+                <th className="px-5 py-3 font-medium"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -195,12 +207,23 @@ export default function Admin() {
                       {u.done} / {totalLessons}
                     </td>
                     <td className="px-5 py-3 text-slate-600">{fmt(u.last)}</td>
+                    <td className="px-5 py-3 text-right">
+                      {resetFor?.id === p.id ? (
+                        <span className="text-xs">
+                          Nouveau mot de passe : <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-900">{resetFor.password}</code>
+                        </span>
+                      ) : (
+                        <button onClick={() => resetPassword(p)} className="text-xs font-medium text-brand-700 hover:underline">
+                          Réinitialiser le mot de passe
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
               {data.profiles.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-slate-500">Aucun membre pour l'instant.</td>
+                  <td colSpan={6} className="px-5 py-8 text-center text-slate-500">Aucun membre pour l'instant.</td>
                 </tr>
               )}
             </tbody>

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "./backend.js";
+import { api, backendReady } from "./backend.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined); // undefined = chargement
   const [profile, setProfile] = useState(null);
+  const [mode, setMode] = useState("loading");
 
   const refreshProfile = useCallback(async () => {
     try {
@@ -16,8 +17,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    api.auth.getSession().then((s) => setSession(s || null));
-    return api.auth.onChange((s) => setSession(s || null));
+    backendReady.then(setMode);
+    api.auth
+      .getSession()
+      .then((s) => setSession(s || null))
+      .catch(() => setSession(null));
+    const unsub = api.auth.onChange((s) => setSession(s || null));
+    return () => {
+      Promise.resolve(unsub).then((fn) => typeof fn === "function" && fn());
+    };
   }, []);
 
   useEffect(() => {
@@ -26,7 +34,7 @@ export function AuthProvider({ children }) {
   }, [session, refreshProfile]);
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user || null, profile, refreshProfile, loading: session === undefined }}>
+    <AuthContext.Provider value={{ session, user: session?.user || null, profile, refreshProfile, loading: session === undefined, mode }}>
       {children}
     </AuthContext.Provider>
   );
