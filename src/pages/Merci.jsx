@@ -1,17 +1,18 @@
-import { motion } from "framer-motion";
-import { ThankYouContent } from "../components/ThankYou.jsx";
+import { Link } from "react-router-dom";
+import { CheckCircle2 } from "lucide-react";
+import Logo from "../components/Logo.jsx";
 
-// Page de retour après paiement Stripe (/merci)
+// Page de retour après paiement (à utiliser comme URL de succès dans Stripe)
 export default function Merci() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-indigo-50 flex items-center justify-center px-5 py-8">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="max-w-2xl w-full flex flex-col items-center"
-      >
-        <ThankYouContent />
-      </motion.div>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 py-10">
+      <Logo size="lg" />
+      <div className="card mt-8 w-full max-w-md p-8 text-center">
+        <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" />
+        <h1 className="mt-4 text-2xl font-bold">Merci pour votre inscription !</h1>
+        <p className="mt-2 text-slate-600">Votre paiement a bien été confirmé. Vous pouvez dès maintenant accéder à votre formation.</p>
+        <Link to="/" className="btn-primary btn-lg mt-8 w-full">Accéder à la plateforme</Link>
+      </div>
     </div>
   );
 }
