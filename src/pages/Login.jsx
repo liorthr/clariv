@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Logo from "../components/Logo.jsx";
+import { BackgroundBeams } from "../components/aceternity/BackgroundBeams.jsx";
 import DemoBanner from "../components/DemoBanner.jsx";
 import { api } from "../lib/backend.js";
 import { useAuth } from "../lib/auth.jsx";
@@ -52,14 +53,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-paper">
       <DemoBanner />
       <div className="flex flex-1">
         <div className="flex flex-1 flex-col justify-center px-6 py-12 sm:px-12">
           <div className="mx-auto w-full max-w-sm">
             <Logo size="lg" to="/form" />
-            <h1 className="mt-10 text-2xl font-bold tracking-tight text-slate-900">{titles[mode][0]}</h1>
-            <p className="mt-2 text-sm text-slate-500">{titles[mode][1]}</p>
+            <h1 className="mt-12 font-display text-4xl font-semibold text-ink-900">{titles[mode][0]}</h1>
+            <p className="mt-2 text-sm text-text-muted">{titles[mode][1]}</p>
 
             <form onSubmit={submit} className="mt-8 space-y-4">
               {mode === "signup" && (
@@ -77,7 +78,7 @@ export default function Login() {
                   <div className="flex items-center justify-between">
                     <label className="label" htmlFor="password">Mot de passe</label>
                     {mode === "signin" && (
-                      <button type="button" onClick={() => setMode("reset")} className="mb-1.5 text-xs font-medium text-brand-700 hover:underline">
+                      <button type="button" onClick={() => setMode("reset")} className="mb-1.5 text-xs font-medium text-text-muted underline decoration-paper-300 hover:text-ink-900">
                         Mot de passe oublié ?
                       </button>
                     )}
@@ -95,8 +96,8 @@ export default function Login() {
                 </div>
               )}
 
-              {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-              {info && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{info}</p>}
+              {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+              {info && <p className="rounded-xl border border-lamp-300 bg-lamp-100 px-4 py-3 text-sm text-ink-900">{info}</p>}
 
               <button type="submit" disabled={busy} className="btn-primary btn-lg w-full">
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -104,37 +105,38 @@ export default function Login() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-sm text-text-muted">
               {mode === "signin" ? (
                 <>
                   Pas encore de compte ?{" "}
-                  <button onClick={() => setMode("signup")} className="font-semibold text-brand-700 hover:underline">Créer un compte</button>
+                  <button onClick={() => setMode("signup")} className="font-semibold text-ink-900 underline decoration-lamp-400 decoration-2 underline-offset-4 hover:decoration-ink-900">Créer un compte</button>
                 </>
               ) : (
                 <>
                   Déjà inscrit ?{" "}
-                  <button onClick={() => setMode("signin")} className="font-semibold text-brand-700 hover:underline">Se connecter</button>
+                  <button onClick={() => setMode("signin")} className="font-semibold text-ink-900 underline decoration-lamp-400 decoration-2 underline-offset-4 hover:decoration-ink-900">Se connecter</button>
                 </>
               )}
             </p>
-            <p className="mt-3 text-center text-sm text-slate-500">
-              Nouveau ici ? <Link to="/form" className="font-semibold text-brand-700 hover:underline">Faire le test d'orientation</Link>
+            <p className="mt-3 text-center text-sm text-text-muted">
+              Nouveau ici ? <Link to="/form" className="font-semibold text-ink-900 underline decoration-lamp-400 decoration-2 underline-offset-4 hover:decoration-ink-900">Faire le test d'orientation</Link>
             </p>
           </div>
         </div>
-        <div className="hidden lg:flex flex-1 items-center justify-center bg-brand-900 p-12">
-          <div className="max-w-md text-white">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-300">Clariv</p>
-            <h2 className="mt-4 text-3xl font-bold leading-tight">Apprenez à générer des revenus avec l'intelligence artificielle.</h2>
-            <ul className="mt-8 space-y-4 text-brand-100">
+        <div className="on-ink relative hidden flex-1 items-center justify-center overflow-hidden bg-ink-900 p-12 lg:flex">
+          <BackgroundBeams />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lamp-400/15 blur-3xl" />
+          <div className="relative max-w-md text-paper-50">
+            <h2 className="font-display text-[42px] font-medium leading-[1.1] tracking-[-0.02em]">Une leçon ce soir. Un projet qui avance chaque semaine.</h2>
+            <ul className="mt-10 space-y-5 text-ink-200">
               {[
-                "6 parcours : vidéos, sites internet, développement, produits digitaux, freelance",
-                "Des leçons concrètes avec exercices pratiques et quiz",
+                "Six parcours : vidéos, sites internet, applications, produits digitaux, services aux entreprises",
+                "Des leçons concrètes, chacune avec un exercice et un quiz",
                 "Votre progression enregistrée, à votre rythme",
               ].map((t) => (
                 <li key={t} className="flex gap-3">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-300" />
-                  <span>{t}</span>
+                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-lamp-400" />
+                  <span className="leading-relaxed">{t}</span>
                 </li>
               ))}
             </ul>

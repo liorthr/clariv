@@ -10,12 +10,13 @@
     "dev:cloudflare": "npm run build && wrangler pages dev dist --d1 DB=clariv-local --binding ADMIN_EMAIL=admin@example.com"
   },
   "dependencies": {
-    "canvas-confetti": "^1.9.3",
-    "framer-motion": "^11.3.0",
+    "clsx": "^2.1.1",
     "lucide-react": "^0.460.0",
+    "motion": "^14.14.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.6"
+    "react-router-dom": "^6.30.6",
+    "tailwind-merge": "^3.7.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

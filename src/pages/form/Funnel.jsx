@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2, Lock, Sparkles, Clock, BookOpen, ClipboardCheck, Trophy,
-} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2, Lock } from "lucide-react";
+import { LampContainer } from "../../components/aceternity/Lamp.jsx";
+import { MovingBorderButton } from "../../components/aceternity/MovingBorder.jsx";
+import { MultiStepLoader } from "../../components/aceternity/MultiStepLoader.jsx";
+import { TextGenerateEffect } from "../../components/aceternity/TextGenerateEffect.jsx";
+import { GlowingEffect } from "../../components/aceternity/GlowingEffect.jsx";
+import { cn } from "../../lib/cn.js";
 import Logo from "../../components/Logo.jsx";
 import DemoBanner from "../../components/DemoBanner.jsx";
 import TrackIcon from "../../components/TrackIcon.jsx";
@@ -21,10 +25,10 @@ const QUESTIONS = [
     title: "Quel est votre objectif principal ?",
     subtitle: "Nous adaptons votre programme à ce que vous voulez vraiment.",
     options: [
-      { value: "complement", label: "Un revenu complémentaire", emoji: "💶" },
-      { value: "remplacer", label: "Remplacer mon salaire à terme", emoji: "🚀" },
-      { value: "business", label: "Lancer mon propre business", emoji: "🏢" },
-      { value: "competences", label: "Développer mes compétences professionnelles", emoji: "🎓" },
+      { value: "complement", label: "Un revenu complémentaire" },
+      { value: "remplacer", label: "Remplacer mon salaire à terme" },
+      { value: "business", label: "Lancer mon propre business" },
+      { value: "competences", label: "Développer mes compétences professionnelles" },
     ],
   },
   {
@@ -54,10 +58,10 @@ const QUESTIONS = [
     title: "Où en êtes-vous avec l'IA ?",
     subtitle: "ChatGPT, Claude, Midjourney…",
     options: [
-      { value: "jamais", label: "Je ne l'ai jamais utilisée", emoji: "🌱" },
-      { value: "debutant", label: "Je l'ai essayée quelques fois", emoji: "🌿" },
-      { value: "regulier", label: "Je l'utilise régulièrement", emoji: "🌳" },
-      { value: "avance", label: "Je l'utilise déjà pour travailler", emoji: "⚡" },
+      { value: "jamais", label: "Je ne l'ai jamais utilisée" },
+      { value: "debutant", label: "Je l'ai essayée quelques fois" },
+      { value: "regulier", label: "Je l'utilise régulièrement" },
+      { value: "avance", label: "Je l'utilise déjà pour travailler" },
     ],
   },
   {
@@ -122,76 +126,90 @@ const OBSTACLE_MESSAGES = {
 const TIME_LABEL = { "<3h": "2 sessions", "3-7h": "3 sessions", "7-15h": "4 à 5 sessions", "15h+": "5 sessions ou plus" };
 
 const slide = {
-  initial: { opacity: 0, x: 24 },
-  animate: { opacity: 1, x: 0, transition: { duration: 0.25 } },
-  exit: { opacity: 0, x: -24, transition: { duration: 0.15 } },
+  initial: { opacity: 0, y: 14, filter: "blur(6px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+  exit: { opacity: 0, y: -10, filter: "blur(4px)", transition: { duration: 0.18 } },
 };
 
 function Shell({ step, total, onBack, children, wide = false }) {
   const pct = total ? Math.round((step / total) * 100) : 0;
   return (
-    <div className="min-h-screen bg-white">
-      <DemoBanner />
-      <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3">
+    <div className="on-ink relative min-h-screen overflow-hidden bg-ink-900 text-paper-50">
+      <DemoBanner tone="ink" />
+      {/* halo de lampe au-dessus des questions */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lamp-400/15 blur-[90px]" />
+      <header className="relative z-20">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 pb-3 pt-5">
           {onBack ? (
-            <button onClick={onBack} className="btn-ghost -ml-2 px-2" aria-label="Retour">
+            <button onClick={onBack} className="-ml-2 rounded-full p-2 text-ink-300 transition-colors hover:bg-ink-800 hover:text-paper-50" aria-label="Question précédente">
               <ArrowLeft className="h-5 w-5" />
             </button>
           ) : (
             <span className="w-9" />
           )}
-          <Logo to="/form" size="sm" />
-          <span className="w-9 text-right text-xs font-medium text-slate-400">{total ? `${step}/${total}` : ""}</span>
+          <Logo to="/form" size="sm" tone="ink" />
+          <span className="w-9 text-right text-xs font-medium text-ink-400 tabular">{total ? `${step}/${total}` : ""}</span>
         </div>
         {total > 0 && (
-          <div className="h-1 bg-slate-100">
-            <motion.div className="h-full bg-brand-700" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.3 }} />
+          <div className="mx-auto max-w-3xl px-5">
+            <div className="h-1 overflow-hidden rounded-full bg-ink-800">
+              <motion.div className="h-full rounded-full bg-lamp-400" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} />
+            </div>
           </div>
         )}
       </header>
-      <main className={`mx-auto px-5 py-8 sm:py-12 ${wide ? "max-w-3xl" : "max-w-xl"}`}>{children}</main>
+      <main className={cn("relative z-10 mx-auto px-5 py-10 sm:py-14", wide ? "max-w-3xl" : "max-w-xl")}>{children}</main>
     </div>
   );
 }
 
 function Welcome({ onStart }) {
   return (
-    <div className="min-h-screen bg-white">
-      <DemoBanner />
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-5 py-6">
-        <div className="flex items-center justify-between">
-          <Logo to="/form" />
-          <Link to="/connexion" className="text-sm font-semibold text-brand-700 hover:underline">
-            Se connecter
-          </Link>
-        </div>
-        <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-          <span className="badge bg-brand-50 text-brand-800 px-3 py-1">
-            <Sparkles className="h-3.5 w-3.5" /> Test d'orientation gratuit · 2 minutes
-          </span>
-          <h1 className="mt-6 max-w-3xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            Découvrez comment l'IA peut vous faire <span className="text-brand-700">gagner de l'argent</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-slate-600">
-            Répondez à quelques questions et recevez un programme personnalisé : vidéos, sites internet, développement, produits digitaux ou services.
-          </p>
-          <button onClick={onStart} className="btn-primary btn-lg mt-10 px-8 text-base">
-            Commencer le test <ArrowRight className="h-5 w-5" />
-          </button>
-          <div className="mt-14 grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-5">
-            {TRACKS.filter((t) => t.id !== "fondations").map((t) => (
-              <div key={t.id} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
-                <TrackIcon track={t} size="sm" />
-                <span className="text-xs font-medium text-slate-700">{t.title}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <p className="text-center text-xs text-slate-400">
-          En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité.
-        </p>
+    <div className="on-ink min-h-screen bg-ink-900 text-paper-50">
+      <DemoBanner tone="ink" />
+      <div className="relative z-[60] mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+        <Logo to="/form" tone="ink" />
+        <Link to="/connexion" className="rounded-full px-4 py-2 text-sm font-medium text-ink-200 transition-colors hover:bg-ink-800 hover:text-paper-50">
+          J'ai déjà un compte
+        </Link>
       </div>
+      <LampContainer className="-mt-8 pb-20">
+        <motion.h1
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-3xl text-center font-display text-[44px] font-medium leading-[1.05] tracking-[-0.03em] text-paper-50 sm:text-7xl"
+        >
+          L'intelligence artificielle, enfin claire. Et rentable.
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.8 }}
+          className="mt-6 max-w-xl text-center text-lg leading-relaxed text-ink-200"
+        >
+          Répondez à neuf questions. Clariv construit votre programme : vidéos, sites internet, applications, produits digitaux ou services aux entreprises.
+        </motion.p>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, duration: 0.6 }} className="mt-10 flex flex-col items-center gap-4">
+          <MovingBorderButton onClick={onStart} containerClassName="h-14 w-64" className="gap-2 bg-lamp-400 text-base font-semibold text-ink-950 transition-colors hover:bg-lamp-300">
+            Commencer le test <ArrowRight className="h-5 w-5" />
+          </MovingBorderButton>
+          <p className="text-sm text-ink-300">Gratuit · environ 2 minutes · sans carte bancaire</p>
+        </motion.div>
+      </LampContainer>
+      <section className="relative z-10 mx-auto max-w-5xl px-5 pb-16">
+        <h2 className="text-center font-display text-2xl font-medium text-paper-50">Cinq façons de vivre de l'IA, un seul programme</h2>
+        <ul className="mt-8 grid gap-px overflow-hidden rounded-3xl border border-ink-800 bg-ink-800 sm:grid-cols-5">
+          {TRACKS.filter((t) => t.id !== "fondations").map((t) => (
+            <li key={t.id} className="group relative bg-ink-900 p-5 transition-colors hover:bg-ink-800/70">
+              <TrackIcon track={t} size="sm" tone="ink" />
+              <p className="mt-4 font-semibold text-paper-50">{t.title}</p>
+              <p className="mt-1 text-sm leading-snug text-ink-300">{t.tagline}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 text-center text-xs text-ink-400">En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité.</p>
+      </section>
     </div>
   );
 }
@@ -205,37 +223,40 @@ function Question({ q, value, onAnswer }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{q.title}</h1>
-      {q.subtitle && <p className="mt-2 text-slate-500">{q.subtitle}</p>}
-      <div className="mt-8 grid gap-3">
+      <h1 className="font-display text-[34px] font-medium leading-[1.1] tracking-[-0.02em] text-paper-50 sm:text-[42px]">{q.title}</h1>
+      {q.subtitle && <p className="mt-3 text-ink-300">{q.subtitle}</p>}
+      <div className="mt-9 grid gap-3">
         {q.options.map((o) => {
           const on = q.multi ? selected.includes(o.value) : value === o.value;
           return (
             <button
               key={o.value}
               onClick={() => (q.multi ? toggle(o.value) : onAnswer(o.value))}
-              className={`flex items-center gap-4 rounded-2xl border px-5 py-4 text-left transition ${
-                on ? "border-brand-600 bg-brand-50 ring-2 ring-brand-100" : "border-slate-200 hover:border-brand-300 hover:bg-slate-50"
-              }`}
+              aria-pressed={on}
+              className={cn(
+                "group relative flex items-center gap-4 rounded-2xl border px-5 py-4 text-left transition-all duration-200",
+                on ? "border-lamp-400 bg-lamp-400/10" : "border-ink-700 bg-ink-800/40 hover:border-ink-600 hover:bg-ink-800"
+              )}
             >
-              {o.track ? <TrackIcon track={o.track} size="sm" /> : o.emoji ? <span className="text-xl">{o.emoji}</span> : null}
-              <span className="flex-1">
-                <span className="block font-medium text-slate-900">{o.label}</span>
-                {o.hint && <span className="block text-sm text-slate-500">{o.hint}</span>}
+              <GlowingEffect proximity={24} spread={28} />
+              {o.track && <TrackIcon track={o.track} size="sm" tone="ink" />}
+              <span className="relative flex-1">
+                <span className="block font-medium text-paper-50">{o.label}</span>
+                {o.hint && <span className="mt-0.5 block text-sm text-ink-300">{o.hint}</span>}
               </span>
               {q.multi ? (
-                <span className={`flex h-6 w-6 items-center justify-center rounded-md border ${on ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300"}`}>
-                  {on && <Check className="h-4 w-4" />}
+                <span className={cn("relative flex h-6 w-6 items-center justify-center rounded-md border transition-colors", on ? "border-lamp-400 bg-lamp-400 text-ink-950" : "border-ink-600")}>
+                  {on && <Check className="h-4 w-4" strokeWidth={3} />}
                 </span>
               ) : (
-                <ArrowRight className={`h-4 w-4 ${on ? "text-brand-700" : "text-slate-300"}`} />
+                <ArrowRight className={cn("relative h-4 w-4 transition-all", on ? "text-lamp-300" : "text-ink-600 group-hover:translate-x-0.5 group-hover:text-ink-300")} />
               )}
             </button>
           );
         })}
       </div>
       {q.multi && (
-        <button onClick={() => onAnswer(selected)} disabled={!selected.length} className="btn-primary btn-lg mt-8 w-full">
+        <button onClick={() => onAnswer(selected)} disabled={!selected.length} className="btn-lamp btn-lg mt-9 w-full">
           Continuer <ArrowRight className="h-4 w-4" />
         </button>
       )}
@@ -245,42 +266,27 @@ function Question({ q, value, onAnswer }) {
 
 function Reassurance({ answers, onNext }) {
   return (
-    <div className="text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-        <CheckCircle2 className="h-8 w-8" />
-      </div>
-      <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">C'est noté. Bonne nouvelle :</h1>
-      <p className="mx-auto mt-4 max-w-md text-lg leading-relaxed text-slate-600">{OBSTACLE_MESSAGES[answers.obstacle] || OBSTACLE_MESSAGES["par-ou-commencer"]}</p>
-      <button onClick={onNext} className="btn-primary btn-lg mt-10 w-full sm:w-auto sm:px-10">
-        Continuer <ArrowRight className="h-4 w-4" />
+    <div>
+      <h1 className="font-display text-[34px] font-medium leading-[1.1] tracking-[-0.02em] text-paper-50 sm:text-[42px]">C'est noté. Et c'est prévu.</h1>
+      <p className="mt-6 max-w-lg text-xl leading-relaxed text-ink-200">{OBSTACLE_MESSAGES[answers.obstacle] || OBSTACLE_MESSAGES["par-ou-commencer"]}</p>
+      <button onClick={onNext} className="btn-lamp btn-lg mt-10">
+        Voir mon programme <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );
 }
 
 function Analysis({ onDone }) {
-  const steps = ["Analyse de vos réponses", "Sélection des parcours adaptés", "Calcul de votre rythme idéal", "Préparation de votre programme"];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (i >= steps.length) {
-      const t = setTimeout(onDone, 400);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => setI((x) => x + 1), 700);
-    return () => clearTimeout(t);
-  }, [i, onDone, steps.length]);
   return (
-    <div className="py-6 text-center">
-      <Loader2 className="mx-auto h-10 w-10 animate-spin text-brand-700" />
-      <h1 className="mt-6 text-2xl font-bold">Création de votre programme…</h1>
-      <ul className="mx-auto mt-8 max-w-xs space-y-3 text-left">
-        {steps.map((s, k) => (
-          <li key={s} className={`flex items-center gap-3 text-sm transition ${k < i ? "text-slate-900" : "text-slate-400"}`}>
-            {k < i ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <span className="h-5 w-5 rounded-full border-2 border-slate-200" />}
-            {s}
-          </li>
-        ))}
-      </ul>
+    <div className="text-center">
+      <h1 className="font-display text-[34px] font-medium text-paper-50">Création de votre programme</h1>
+      <div className="mt-8">
+        <MultiStepLoader
+          onDone={onDone}
+          duration={750}
+          steps={["Lecture de vos réponses", "Choix des parcours adaptés", "Calcul de votre rythme", "Ordre des leçons", "Votre programme est prêt"]}
+        />
+      </div>
     </div>
   );
 }
@@ -291,47 +297,47 @@ function Result({ answers, onNext }) {
   const lessons = plan.reduce((n, t) => n + t.lessons.length, 0);
   return (
     <div>
-      <span className="badge bg-emerald-50 text-emerald-700">Votre programme est prêt</span>
-      <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Votre programme personnalisé</h1>
-      <p className="mt-2 text-slate-500">Construit à partir de vos réponses.</p>
+      <TextGenerateEffect
+        words="Votre programme personnalisé"
+        className="font-display text-[34px] font-medium leading-[1.1] tracking-[-0.02em] text-paper-50 sm:text-[46px]"
+      />
+      <p className="mt-4 text-lg text-ink-200 tabular">
+        {plan.length} parcours, {lessons} leçons, à raison de {TIME_LABEL[answers.time] || "3 sessions"} par semaine.
+      </p>
 
-      <div className="mt-6 grid grid-cols-3 gap-3">
-        {[
-          { icon: BookOpen, label: "Parcours", value: plan.length },
-          { icon: ClipboardCheck, label: "Leçons", value: lessons },
-          { icon: Clock, label: "Par semaine", value: TIME_LABEL[answers.time] || "3 sessions" },
-        ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 p-4 text-center">
-            <Icon className="mx-auto h-5 w-5 text-brand-700" />
-            <p className="mt-2 text-lg font-bold leading-tight">{value}</p>
-            <p className="text-xs text-slate-500">{label}</p>
-          </div>
-        ))}
-      </div>
-
-      <ol className="mt-6 space-y-3">
+      <ol className="mt-9 overflow-hidden rounded-3xl border border-ink-700">
         {plan.map((t, i) => (
-          <li key={t.id} className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{i + 1}</span>
-            <TrackIcon track={t} size="sm" />
+          <motion.li
+            key={t.id}
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 + i * 0.12, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="flex items-center gap-4 border-b border-ink-800 bg-ink-800/30 px-5 py-4 last:border-b-0"
+          >
+            <span className="w-5 text-sm font-medium text-lamp-300 tabular">{i + 1}</span>
+            <TrackIcon track={t} size="sm" tone="ink" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{t.title}</p>
-              <p className="truncate text-sm text-slate-500">{t.tagline}</p>
+              <p className="font-semibold text-paper-50">{t.title}</p>
+              <p className="truncate text-sm text-ink-300">{t.tagline}</p>
             </div>
-            <span className="text-xs text-slate-400">{t.lessons.length} leçons</span>
-          </li>
+            <span className="text-sm text-ink-300 tabular">{t.lessons.length} leçons</span>
+          </motion.li>
         ))}
       </ol>
 
-      <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-        <Trophy className="mr-1 inline h-4 w-4 text-brand-700" /> Chaque leçon comprend un cours, un exercice pratique et un quiz de validation. Les résultats dépendent de votre implication : aucun revenu n'est garanti.
-      </div>
+      <p className="mt-6 text-sm leading-relaxed text-ink-300">
+        Chaque leçon comprend un cours, un exercice pratique et un quiz de validation. Les résultats dépendent de votre implication : aucun revenu n'est garanti.
+      </p>
 
-      <button onClick={onNext} className="btn-primary btn-lg mt-8 w-full">
+      <button onClick={onNext} className="btn-lamp btn-lg mt-9 w-full">
         Recevoir mon programme <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );
+}
+
+function FieldError({ children }) {
+  return children ? <p className="mt-1.5 text-sm text-lamp-300">{children}</p> : null;
 }
 
 function ContactStep({ initial, onSubmit }) {
@@ -342,10 +348,10 @@ function ContactStep({ initial, onSubmit }) {
   const submit = async (e) => {
     e.preventDefault();
     const err = {};
-    if (!form.first_name.trim()) err.first_name = "Indiquez votre prénom";
-    if (!/\S+@\S+\.\S+/.test(form.email)) err.email = "Email invalide";
-    if (form.phone && form.phone.replace(/\D/g, "").length < 9) err.phone = "Numéro invalide";
-    if (!form.consent) err.consent = "Merci d'accepter pour continuer";
+    if (!form.first_name.trim()) err.first_name = "Indiquez votre prénom.";
+    if (!/\S+@\S+\.\S+/.test(form.email)) err.email = "Cet email ne semble pas valide.";
+    if (form.phone && form.phone.replace(/\D/g, "").length < 9) err.phone = "Ce numéro semble incomplet.";
+    if (!form.consent) err.consent = "Cochez la case pour recevoir votre programme.";
     setErrors(err);
     if (Object.keys(err).length) return;
     setBusy(true);
@@ -357,35 +363,37 @@ function ContactStep({ initial, onSubmit }) {
   };
 
   return (
-    <form onSubmit={submit}>
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Où envoyer votre programme ?</h1>
-      <p className="mt-2 text-slate-500">Vous allez ensuite créer votre accès à la plateforme.</p>
-      <div className="mt-8 space-y-4">
+    <form onSubmit={submit} noValidate>
+      <h1 className="font-display text-[34px] font-medium leading-[1.1] tracking-[-0.02em] text-paper-50 sm:text-[42px]">Où envoyer votre programme ?</h1>
+      <p className="mt-3 text-ink-300">Vous créerez ensuite votre accès à la plateforme.</p>
+      <div className="mt-9 space-y-5">
         <div>
-          <label className="label" htmlFor="first_name">Prénom</label>
-          <input id="first_name" className="input" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} autoComplete="given-name" />
-          {errors.first_name && <p className="mt-1 text-sm text-red-600">{errors.first_name}</p>}
+          <label className="mb-1.5 block text-sm font-medium text-ink-200" htmlFor="first_name">Prénom</label>
+          <input id="first_name" className="input-ink" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} autoComplete="given-name" />
+          <FieldError>{errors.first_name}</FieldError>
         </div>
         <div>
-          <label className="label" htmlFor="email">Email</label>
-          <input id="email" type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
-          {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
+          <label className="mb-1.5 block text-sm font-medium text-ink-200" htmlFor="email">Email</label>
+          <input id="email" type="email" className="input-ink" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
+          <FieldError>{errors.email}</FieldError>
         </div>
         <div>
-          <label className="label" htmlFor="phone">Téléphone <span className="font-normal text-slate-400">(facultatif)</span></label>
-          <input id="phone" type="tel" className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" placeholder="06 12 34 56 78" />
-          {errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone}</p>}
+          <label className="mb-1.5 block text-sm font-medium text-ink-200" htmlFor="phone">
+            Téléphone <span className="font-normal text-ink-400">(facultatif)</span>
+          </label>
+          <input id="phone" type="tel" className="input-ink" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" placeholder="06 12 34 56 78" />
+          <FieldError>{errors.phone}</FieldError>
         </div>
-        <label className="flex items-start gap-3 text-sm text-slate-600">
-          <input type="checkbox" className="mt-1 h-4 w-4 rounded border-slate-300 accent-brand-700" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} />
+        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-200">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 rounded accent-lamp-400" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} />
           <span>J'accepte que Clariv utilise ces informations pour m'envoyer mon programme et me contacter au sujet de la formation. Je peux me désinscrire à tout moment.</span>
         </label>
-        {errors.consent && <p className="text-sm text-red-600">{errors.consent}</p>}
+        <FieldError>{errors.consent}</FieldError>
       </div>
-      <button type="submit" disabled={busy} className="btn-primary btn-lg mt-8 w-full">
+      <button type="submit" disabled={busy} className="btn-lamp btn-lg mt-9 w-full">
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} Continuer
       </button>
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-400">
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-ink-400">
         <Lock className="h-3.5 w-3.5" /> Vos données restent confidentielles et ne sont jamais revendues.
       </p>
     </form>
@@ -414,7 +422,7 @@ function AccountStep({ contact, answers }) {
         interests: answers.interests || [],
       });
       // TODO (plus tard) : rediriger vers le paiement Stripe avant l'accès à la plateforme
-      if (needsConfirmation) setInfo("Votre compte est créé ! Cliquez sur le lien envoyé à " + contact.email + " pour l'activer, puis connectez-vous.");
+      if (needsConfirmation) setInfo("Votre compte est créé. Cliquez sur le lien envoyé à " + contact.email + " pour l'activer, puis connectez-vous.");
       else navigate("/", { replace: true });
     } catch (err) {
       setError(err.message);
@@ -425,34 +433,34 @@ function AccountStep({ contact, answers }) {
 
   if (info)
     return (
-      <div className="text-center">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-        <h1 className="mt-4 text-2xl font-bold">Vérifiez votre boîte email</h1>
-        <p className="mt-3 text-slate-600">{info}</p>
-        <Link to="/connexion" className="btn-primary btn-lg mt-8">Aller à la connexion</Link>
+      <div>
+        <CheckCircle2 className="h-10 w-10 text-lamp-400" />
+        <h1 className="mt-5 font-display text-[34px] font-medium text-paper-50">Vérifiez votre boîte email</h1>
+        <p className="mt-3 text-ink-200">{info}</p>
+        <Link to="/connexion" className="btn-lamp btn-lg mt-9">Aller à la connexion</Link>
       </div>
     );
 
   return (
     <form onSubmit={submit}>
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Créez votre accès, {contact.first_name}</h1>
-      <p className="mt-2 text-slate-500">Votre programme vous attend sur la plateforme Clariv.</p>
-      <div className="mt-8 space-y-4">
+      <h1 className="font-display text-[34px] font-medium leading-[1.1] tracking-[-0.02em] text-paper-50 sm:text-[42px]">Créez votre accès, {contact.first_name}.</h1>
+      <p className="mt-3 text-ink-300">Votre programme vous attend sur la plateforme.</p>
+      <div className="mt-9 space-y-5">
         <div>
-          <label className="label">Email</label>
-          <input className="input bg-slate-50 text-slate-500" value={contact.email} disabled />
+          <label className="mb-1.5 block text-sm font-medium text-ink-200" htmlFor="acc-email">Email</label>
+          <input id="acc-email" className="input-ink opacity-70" value={contact.email} disabled />
         </div>
         <div>
-          <label className="label" htmlFor="pwd">Choisissez un mot de passe</label>
-          <input id="pwd" type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="8 caractères minimum" />
+          <label className="mb-1.5 block text-sm font-medium text-ink-200" htmlFor="pwd">Choisissez un mot de passe</label>
+          <input id="pwd" type="password" className="input-ink" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="8 caractères minimum" />
         </div>
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p className="rounded-xl border border-lamp-400/40 bg-lamp-400/10 px-4 py-3 text-sm text-lamp-200" role="alert">
             {error} {/existe déjà/.test(error) && <Link to="/connexion" className="font-semibold underline">Se connecter</Link>}
           </p>
         )}
       </div>
-      <button type="submit" disabled={busy} className="btn-primary btn-lg mt-8 w-full">
+      <button type="submit" disabled={busy} className="btn-lamp btn-lg mt-9 w-full">
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} Accéder à ma formation <ArrowRight className="h-4 w-4" />
       </button>
     </form>

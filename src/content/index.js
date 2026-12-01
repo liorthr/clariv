@@ -17,13 +17,15 @@ export function getLesson(trackId, lessonId) {
 }
 
 // Couleurs par parcours (classes Tailwind écrites en entier pour qu'elles soient générées)
+// Teintes par parcours (classes Tailwind écrites en entier pour qu'elles soient générées).
+// Discrètes sur le papier : la lampe (ambre) reste la seule couleur forte.
 export const TRACK_COLORS = {
-  brand: { bg: "bg-brand-50", text: "text-brand-700", solid: "bg-brand-700", ring: "ring-brand-200", bar: "bg-brand-600" },
-  rose: { bg: "bg-rose-50", text: "text-rose-700", solid: "bg-rose-600", ring: "ring-rose-200", bar: "bg-rose-500" },
-  sky: { bg: "bg-sky-50", text: "text-sky-700", solid: "bg-sky-600", ring: "ring-sky-200", bar: "bg-sky-500" },
-  emerald: { bg: "bg-emerald-50", text: "text-emerald-700", solid: "bg-emerald-600", ring: "ring-emerald-200", bar: "bg-emerald-500" },
-  amber: { bg: "bg-amber-50", text: "text-amber-700", solid: "bg-amber-500", ring: "ring-amber-200", bar: "bg-amber-500" },
-  violet: { bg: "bg-violet-50", text: "text-violet-700", solid: "bg-violet-600", ring: "ring-violet-200", bar: "bg-violet-500" },
+  brand: { bg: "bg-brand-50", text: "text-brand-700", bar: "bg-brand-600", dot: "bg-brand-600" },
+  rose: { bg: "bg-rose-50", text: "text-rose-700", bar: "bg-rose-500", dot: "bg-rose-500" },
+  sky: { bg: "bg-sky-50", text: "text-sky-800", bar: "bg-sky-600", dot: "bg-sky-600" },
+  emerald: { bg: "bg-emerald-50", text: "text-emerald-800", bar: "bg-emerald-600", dot: "bg-emerald-600" },
+  amber: { bg: "bg-orange-50", text: "text-orange-800", bar: "bg-orange-500", dot: "bg-orange-500" },
+  violet: { bg: "bg-violet-50", text: "text-violet-700", bar: "bg-violet-600", dot: "bg-violet-600" },
 };
 
 // Ordre recommandé selon les centres d'intérêt choisis dans le questionnaire

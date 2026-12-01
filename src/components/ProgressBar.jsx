@@ -1,7 +1,17 @@
-export default function ProgressBar({ value, className = "", barClass = "bg-brand-600" }) {
+import { cn } from "../lib/cn.js";
+
+export default function ProgressBar({ value, className = "", barClass = "bg-lamp-400", label }) {
+  const v = Math.max(0, Math.min(100, value));
   return (
-    <div className={`h-2 rounded-full bg-slate-100 overflow-hidden ${className}`}>
-      <div className={`h-full rounded-full transition-all duration-500 ${barClass}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    <div
+      role="progressbar"
+      aria-valuenow={v}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label}
+      className={cn("h-1.5 overflow-hidden rounded-full bg-paper-200", className)}
+    >
+      <div className={cn("h-full rounded-full transition-[width] duration-700 ease-out-expo", barClass)} style={{ width: `${v}%` }} />
     </div>
   );
 }
