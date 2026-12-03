@@ -5,7 +5,16 @@
 // Configuration (tableau de bord Cloudflare > Pages > clariv > Settings) :
 //   - Binding D1 nommé « DB »  (obligatoire)
 //   - Variable « ADMIN_EMAIL » = votre email (ce compte devient administrateur)
+//   - Secret « STRIPE_SECRET_KEY » = clé secrète (ou restreinte) Stripe pour le paiement
 // Les tables sont créées automatiquement au premier appel.
+import { getFullLesson } from "../../src/content/full.js";
+
+// Prix Stripe (identifiants publics) : 39,99 €/mois après 28 jours d'essai à 24,36 €
+const DEFAULT_PRICE_MONTHLY = "price_1UibiWRPoHBbnJzZS993wk9I";
+const DEFAULT_PRICE_TRIAL = "price_1UibidRPoHBbnJzZQDkarGBs";
+const TRIAL_DAYS = 28;
+const ACCESS_STATUSES = ["trialing", "active", "past_due"]; // past_due : délai de grâce pendant que Stripe relance le paiement
+const SUBSCRIPTION_RECHECK_HOURS = 6;
 // =====================================================================
 
 const SESSION_DAYS = 30;
@@ -69,10 +78,28 @@ const SCHEMA = [
   )`,
 ];
 
+// Colonnes ajoutées après la première version (ignorées si elles existent déjà)
+const MIGRATIONS = [
+  "ALTER TABLE users ADD COLUMN stripe_customer_id TEXT",
+  "ALTER TABLE users ADD COLUMN stripe_subscription_id TEXT",
+  "ALTER TABLE users ADD COLUMN subscription_status TEXT",
+  "ALTER TABLE users ADD COLUMN current_period_end TEXT",
+  "ALTER TABLE users ADD COLUMN plan_checked_at TEXT",
+];
+
 let schemaReady = null;
 function ensureSchema(db) {
   if (!schemaReady) {
-    schemaReady = db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => {
+    schemaReady = (async () => {
+      await db.batch(SCHEMA.map((s) => db.prepare(s)));
+      for (const m of MIGRATIONS) {
+        try {
+          await db.prepare(m).run();
+        } catch {
+          /* colonne déjà présente */
+        }
+      }
+    })().catch((e) => {
       schemaReady = null;
       throw e;
     });
@@ -176,8 +203,15 @@ async function currentUser(db, request) {
   return row || null;
 }
 
+function hasAccess(u, env) {
+  return isAdmin(u, env) || ACCESS_STATUSES.includes(u.subscription_status);
+}
+
 function publicProfile(u, env) {
   return {
+    has_access: hasAccess(u, env),
+    subscription_status: u.subscription_status || null,
+    current_period_end: u.current_period_end || null,
     id: u.id,
     email: u.email,
     full_name: u.full_name,
@@ -205,6 +239,64 @@ async function requireUser(db, request) {
   return u;
 }
 
+async function requireAccess(db, request, env) {
+  const u = await requireUser(db, request);
+  if (!hasAccess(u, env)) throw new HttpError(402, "Abonnement requis pour accéder à ce contenu.");
+  return u;
+}
+
+// ---------- Stripe (API REST, sans dépendance) ----------
+function formEncode(obj, prefix = "", out = []) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === "object") formEncode(v, key, out);
+    else out.push(`${encodeURIComponent(key)}=${encodeURIComponent(v)}`);
+  }
+  return out.join("&");
+}
+
+async function stripe(env, method, path, params) {
+  if (!env.STRIPE_SECRET_KEY) throw new HttpError(503, "Le paiement n'est pas encore configuré. Réessayez plus tard.");
+  const url = `https://api.stripe.com/v1/${path}`;
+  const res = await fetch(method === "GET" && params ? `${url}?${formEncode(params)}` : url, {
+    method,
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+    body: method === "GET" ? undefined : formEncode(params || {}),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    console.error("Stripe", path, data?.error?.message);
+    throw new HttpError(502, "Le service de paiement a renvoyé une erreur. Réessayez dans un instant.");
+  }
+  return data;
+}
+
+const toIso = (sec) => (sec ? new Date(sec * 1000).toISOString() : null);
+
+async function saveSubscription(db, userId, sub, customerId) {
+  const periodEnd = sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end ?? sub.trial_end;
+  await db
+    .prepare("UPDATE users SET stripe_customer_id = COALESCE(?, stripe_customer_id), stripe_subscription_id = ?, subscription_status = ?, current_period_end = ?, plan_checked_at = ?, plan = ? WHERE id = ?")
+    .bind(customerId || null, sub.id, sub.status, toIso(periodEnd), now(), ACCESS_STATUSES.includes(sub.status) ? "premium" : "free", userId)
+    .run();
+}
+
+// Revérifie l'abonnement auprès de Stripe de temps en temps (résiliation, impayé…)
+async function refreshSubscription(db, env, u) {
+  if (!u.stripe_subscription_id || !env.STRIPE_SECRET_KEY) return u;
+  const last = u.plan_checked_at ? Date.parse(u.plan_checked_at) : 0;
+  if (Date.now() - last < SUBSCRIPTION_RECHECK_HOURS * 3600e3) return u;
+  try {
+    const sub = await stripe(env, "GET", `subscriptions/${u.stripe_subscription_id}`);
+    await saveSubscription(db, u.id, sub);
+    return await db.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first();
+  } catch (e) {
+    console.error("Vérification abonnement impossible", e.message);
+    return u;
+  }
+}
+
 async function requireAdmin(db, request, env) {
   const u = await requireUser(db, request);
   if (!isAdmin(u, env)) throw new HttpError(403, "Accès réservé à l'administrateur");
@@ -225,7 +317,8 @@ async function route(method, path, request, env) {
 
   // ----- authentification -----
   if (path === "auth/session" && method === "GET") {
-    const u = await currentUser(db, request);
+    let u = await currentUser(db, request);
+    if (u) u = await refreshSubscription(db, env, u);
     return json({ user: u ? { id: u.id, email: u.email } : null, profile: u ? publicProfile(u, env) : null });
   }
 
@@ -323,13 +416,13 @@ async function route(method, path, request, env) {
 
   // ----- progression -----
   if (path === "progress" && method === "GET") {
-    const u = await requireUser(db, request);
+    const u = await requireAccess(db, request, env);
     const { results } = await db.prepare("SELECT * FROM lesson_progress WHERE user_id = ?").bind(u.id).all();
     return json(results);
   }
 
   if (path === "progress" && method === "PUT") {
-    const u = await requireUser(db, request);
+    const u = await requireAccess(db, request, env);
     const b = await body(request);
     const track = str(b.track_id, 60);
     const lesson = str(b.lesson_id, 80);
@@ -368,7 +461,7 @@ async function route(method, path, request, env) {
 
   // ----- messages -----
   if (path === "messages" && method === "POST") {
-    const u = await requireUser(db, request);
+    const u = await requireAccess(db, request, env);
     const b = await body(request);
     const subject = str(b.subject, 150);
     const message = str(b.message, 5000);
@@ -378,6 +471,70 @@ async function route(method, path, request, env) {
       .bind(uuid(), now(), u.id, u.email, u.full_name, subject, message)
       .run();
     return json({ ok: true }, 201);
+  }
+
+  // ----- contenu d'une leçon (abonnés uniquement) -----
+  if (path === "content/lesson" && method === "GET") {
+    const u = await requireAccess(db, request, env);
+    const q = new URL(request.url).searchParams;
+    const found = getFullLesson(q.get("track") || "", q.get("lesson") || "");
+    if (!found) throw new HttpError(404, "Leçon introuvable.");
+    if (found.index > 0) {
+      const prev = found.track.lessons[found.index - 1];
+      const done = await db
+        .prepare("SELECT 1 FROM lesson_progress WHERE user_id = ? AND track_id = ? AND lesson_id = ? AND status = 'completed'")
+        .bind(u.id, found.track.id, prev.id)
+        .first();
+      if (!done && !isAdmin(u, env)) throw new HttpError(403, "Réussissez le quiz de la leçon précédente pour ouvrir celle-ci.");
+    }
+    return json(found.lesson);
+  }
+
+  // ----- abonnement Stripe -----
+  if (path === "billing/checkout" && method === "POST") {
+    const u = await requireUser(db, request);
+    if (hasAccess(u, env)) return json({ url: "/" });
+    const origin = new URL(request.url).origin;
+    const session = await stripe(env, "POST", "checkout/sessions", {
+      mode: "subscription",
+      line_items: {
+        0: { price: env.STRIPE_PRICE_MONTHLY || DEFAULT_PRICE_MONTHLY, quantity: 1 },
+        1: { price: env.STRIPE_PRICE_TRIAL || DEFAULT_PRICE_TRIAL, quantity: 1 },
+      },
+      subscription_data: { trial_period_days: TRIAL_DAYS, metadata: { user_id: u.id } },
+      client_reference_id: u.id,
+      ...(u.stripe_customer_id ? { customer: u.stripe_customer_id } : { customer_email: u.email }),
+      metadata: { user_id: u.id },
+      locale: "fr",
+      allow_promotion_codes: "true",
+      success_url: `${origin}/merci?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/abonnement?annule=1`,
+    });
+    return json({ url: session.url });
+  }
+
+  if (path === "billing/confirm" && method === "POST") {
+    const u = await requireUser(db, request);
+    const b = await body(request);
+    const id = str(b.session_id, 200);
+    if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(id)) throw new HttpError(400, "Session de paiement invalide.");
+    const session = await stripe(env, "GET", `checkout/sessions/${id}`, { expand: { 0: "subscription" } });
+    if (session.client_reference_id !== u.id) throw new HttpError(403, "Ce paiement ne correspond pas à votre compte.");
+    if (session.status !== "complete" || !session.subscription) throw new HttpError(402, "Le paiement n'est pas encore confirmé.");
+    await saveSubscription(db, u.id, session.subscription, session.customer);
+    const fresh = await db.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first();
+    return json(publicProfile(fresh, env));
+  }
+
+  if (path === "billing/portal" && method === "POST") {
+    const u = await requireUser(db, request);
+    if (!u.stripe_customer_id) throw new HttpError(400, "Aucun abonnement associé à ce compte.");
+    const portal = await stripe(env, "POST", "billing_portal/sessions", {
+      customer: u.stripe_customer_id,
+      return_url: `${new URL(request.url).origin}/profil`,
+      locale: "fr",
+    });
+    return json({ url: portal.url });
   }
 
   // ----- administration -----

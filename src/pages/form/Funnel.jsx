@@ -155,109 +155,6 @@ function Shell({ step, total, onBack, children, wide = false }) {
   );
 }
 
-function Welcome({ onStart }) {
-  const tracks = TRACKS.filter((t) => t.id !== "fondations");
-  return (
-    <div className="min-h-screen bg-white">
-      <DemoBanner />
-      <header className="border-b border-line-soft shadow-[0_2px_4px_rgba(0,0,0,.06)]">
-        <div className="mx-auto flex h-[72px] max-w-page items-center justify-between px-4 sm:px-6">
-          <Logo to="/form" />
-          <div className="flex items-center gap-2">
-            <Link to="/connexion" className="btn-secondary">Se connecter</Link>
-            <button onClick={onStart} className="btn-dark hidden sm:inline-flex">Commencer</button>
-          </div>
-        </div>
-      </header>
-
-      <section className="mx-auto grid max-w-page items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:py-20">
-        <div>
-          <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-            Apprenez à générer des revenus avec l'intelligence artificielle
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-soft">
-            Vidéos monétisables, sites internet, applications, produits digitaux, services aux entreprises : répondez à 9 questions et recevez le programme fait pour vous.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button onClick={onStart} className="btn-primary btn-lg">
-              Faire le test gratuit <ArrowRight className="h-5 w-5" />
-            </button>
-            <span className="text-sm text-ink-muted">Environ 2 minutes · sans carte bancaire</span>
-          </div>
-          <ul className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
-            {[
-              ["6", "parcours complets"],
-              ["29", "leçons pratiques"],
-              ["98", "questions de quiz"],
-            ].map(([n, l]) => (
-              <li key={l}>
-                <p className="text-2xl font-extrabold tabular">{n}</p>
-                <p className="text-sm text-ink-muted">{l}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="relative hidden lg:block">
-          <div className="grid grid-cols-2 gap-4">
-            {tracks.slice(0, 4).map((t, i) => (
-              <div key={t.id} className={cn("overflow-hidden rounded-lg bg-white shadow-pop", i % 2 && "mt-12")}>
-                <CourseCover track={t} />
-                <div className="p-4">
-                  <p className="font-bold leading-snug">{t.title}</p>
-                  <p className="mt-1 text-xs text-ink-muted">{t.lessons.length} leçons · {t.level}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-mist">
-        <div className="mx-auto max-w-page px-4 py-14 sm:px-6">
-          <h2 className="text-3xl font-extrabold">Choisissez votre façon de gagner avec l'IA</h2>
-          <p className="mt-2 max-w-2xl text-ink-muted">Chaque parcours part de zéro, avec des exercices concrets. Tous commencent par les fondations : bien utiliser ChatGPT, Claude et Perplexity.</p>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-            {tracks.map((t) => (
-              <button key={t.id} onClick={onStart} className="group text-left">
-                <div className="overflow-hidden rounded-lg"><CourseCover track={t} className="transition-transform duration-300 group-hover:scale-[1.03]" /></div>
-                <p className="mt-3 font-bold group-hover:text-brand-700">{t.title}</p>
-                <p className="mt-1 text-sm text-ink-muted">{t.tagline}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-page px-4 py-14 sm:px-6">
-        <h2 className="text-3xl font-extrabold">Comment ça marche</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {[
-            ["Faites le test", "9 questions sur vos objectifs, votre temps disponible et vos centres d'intérêt."],
-            ["Recevez votre programme", "Les parcours adaptés à votre profil, dans le bon ordre."],
-            ["Avancez leçon par leçon", "Un cours, un exercice et un quiz à chaque étape. Votre progression est enregistrée."],
-          ].map(([t, d], i) => (
-            <li key={t} className="flex gap-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink font-extrabold text-white tabular">{i + 1}</span>
-              <div>
-                <p className="text-lg font-bold">{t}</p>
-                <p className="mt-1 text-ink-muted">{d}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <button onClick={onStart} className="btn-primary btn-lg mt-10">Commencer le test <ArrowRight className="h-5 w-5" /></button>
-      </section>
-
-      <footer className="bg-ink text-white">
-        <div className="mx-auto flex max-w-page flex-col gap-3 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
-          <Logo invert size="sm" to="/form" />
-          <p className="text-xs text-white/70">En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité.</p>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
 function Question({ q, value, onAnswer }) {
   const [selected, setSelected] = useState(Array.isArray(value) ? value : []);
   useEffect(() => {
@@ -466,7 +363,7 @@ function AccountStep({ contact, answers }) {
       });
       // TODO (plus tard) : rediriger vers le paiement Stripe avant l'accès à la plateforme
       if (needsConfirmation) setInfo("Votre compte est créé. Cliquez sur le lien envoyé à " + contact.email + " pour l'activer, puis connectez-vous.");
-      else navigate("/", { replace: true });
+      else navigate("/abonnement", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -512,9 +409,9 @@ function AccountStep({ contact, answers }) {
 
 // Étapes : 0 accueil · 1..N questions · puis réassurance, analyse, résultat, contact, compte
 export default function Funnel() {
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(1); // le test démarre directement sur la première question
   const [answers, setAnswers] = useState({});
   const [contact, setContact] = useState({});
 
@@ -530,7 +427,7 @@ export default function Funnel() {
     setAnswers((a) => ({ ...a, [key]: value }));
     setStep((s) => s + 1);
   };
-  const back = () => setStep((s) => (s === RESULT ? REASSURE : s === ANALYSIS ? REASSURE : Math.max(0, s - 1)));
+  const back = () => setStep((s) => (s === RESULT ? REASSURE : s === ANALYSIS ? REASSURE : Math.max(1, s - 1)));
 
   const submitContact = async (c) => {
     setContact(c);
@@ -543,11 +440,10 @@ export default function Funnel() {
       // Déjà connecté : on met simplement à jour le profil avec les nouvelles réponses
       await api.updateProfile({ answers, interests: answers.interests || [] }).catch(() => {});
       await refreshProfile();
-      navigate("/");
+      navigate(profile?.has_access ? "/" : "/abonnement");
     } else setStep(ACCOUNT);
   };
 
-  if (step === 0) return <Welcome onStart={() => setStep(1)} />;
 
   let content;
   if (step >= 1 && step <= N) {
@@ -560,7 +456,7 @@ export default function Funnel() {
   else content = <AccountStep contact={contact} answers={answers} />;
 
   return (
-    <Shell step={step} total={TOTAL} onBack={step === ANALYSIS ? null : back} wide={step === RESULT}>
+    <Shell step={step} total={TOTAL} onBack={step === ANALYSIS || step === 1 ? null : back} wide={step === RESULT}>
       <AnimatePresence mode="wait">
         <motion.div key={step} {...slide}>
           {content}

@@ -67,6 +67,12 @@ export function createApiBackend() {
     saveProgress: (row) => call("PUT", "progress", row),
     createLead: (lead) => call("POST", "leads", lead),
     createMessage: (msg) => call("POST", "messages", msg),
+    getLesson: (track, lesson) => call("GET", `content/lesson?track=${encodeURIComponent(track)}&lesson=${encodeURIComponent(lesson)}`),
+    billing: {
+      checkout: () => call("POST", "billing/checkout"),
+      confirm: (sessionId) => call("POST", "billing/confirm", { session_id: sessionId }),
+      portal: () => call("POST", "billing/portal"),
+    },
     admin: {
       listProfiles: () => call("GET", "admin/profiles"),
       listAllProgress: () => call("GET", "admin/progress"),

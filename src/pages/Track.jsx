@@ -16,8 +16,8 @@ export default function Track() {
   const minutes = totalMinutes(track);
   const nextIndex = s.nextIndex === -1 ? 0 : s.nextIndex;
   const cta = s.done === 0 ? "Commencer le parcours" : s.nextIndex === -1 ? "Revoir le parcours" : "Continuer le parcours";
-  const learn = track.lessons.map((l) => l.practicalCase?.objective).filter(Boolean);
-  const quizCount = track.lessons.reduce((n, l) => n + l.quiz.length, 0);
+  const learn = track.lessons.map((l) => l.objective).filter(Boolean);
+  const quizCount = track.lessons.reduce((n, l) => n + l.quizCount, 0);
 
   const Includes = () => (
     <ul className="space-y-2 text-sm">

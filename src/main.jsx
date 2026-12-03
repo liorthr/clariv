@@ -15,6 +15,7 @@ import Help from "./pages/Help.jsx";
 import Profile from "./pages/Profile.jsx";
 import Admin from "./pages/Admin.jsx";
 import Merci from "./pages/Merci.jsx";
+import Abonnement from "./pages/Abonnement.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import "./index.css";
 
@@ -29,7 +30,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/quiz" element={<Navigate to="/form" replace />} />
             <Route path="/connexion" element={<Login />} />
             <Route path="/inscription" element={<Login />} />
-            <Route path="/merci" element={<Merci />} />
+            <Route path="/abonnement" element={<RequireAuth paid={false}><Abonnement /></RequireAuth>} />
+            <Route path="/merci" element={<RequireAuth paid={false}><Merci /></RequireAuth>} />
 
             {/* Lecteur de leçon : plein écran, avec sa propre barre */}
             <Route

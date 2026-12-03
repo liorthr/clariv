@@ -20,6 +20,8 @@ export function ProgressProvider({ children }) {
     }
     try {
       setRows(await api.listProgress());
+    } catch {
+      setRows([]); // pas encore abonné : pas de progression
     } finally {
       setLoaded(true);
     }

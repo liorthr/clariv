@@ -187,6 +187,7 @@ export default function Admin() {
                 <th className="px-5 py-3 font-medium">Inscription</th>
                 <th className="px-5 py-3 font-medium">Objectifs</th>
                 <th className="px-5 py-3 font-medium">Progression</th>
+                <th className="px-5 py-3 font-medium">Abonnement</th>
                 <th className="px-5 py-3 font-medium">Dernière activité</th>
                 <th className="px-5 py-3 font-medium"></th>
               </tr>
@@ -206,6 +207,9 @@ export default function Admin() {
                     <td className="px-5 py-3">
                       {u.done} / {totalLessons}
                     </td>
+                    <td className="px-5 py-3">
+                      {p.is_admin ? <span className="text-ink-muted">Admin</span> : p.subscription_status ? <span className={["trialing", "active"].includes(p.subscription_status) ? "font-bold text-success-700" : "font-bold text-gold-600"}>{{ trialing: "Essai", active: "Actif", past_due: "Impayé (relance)", canceled: "Résilié", unpaid: "Impayé" }[p.subscription_status] || p.subscription_status}</span> : <span className="text-ink-muted">Non payé</span>}
+                    </td>
                     <td className="px-5 py-3 text-ink-muted">{fmt(u.last)}</td>
                     <td className="px-5 py-3 text-right">
                       {resetFor?.id === p.id ? (
@@ -223,7 +227,7 @@ export default function Admin() {
               })}
               {data.profiles.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-ink-muted">Aucun membre pour l'instant.</td>
+                  <td colSpan={7} className="px-5 py-8 text-center text-ink-muted">Aucun membre pour l'instant.</td>
                 </tr>
               )}
             </tbody>

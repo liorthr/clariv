@@ -5,6 +5,7 @@ import {
   RotateCcw, Lock, Loader2, PlayCircle, ChevronRight, X, ListChecks,
 } from "lucide-react";
 import { getLesson, TRACK_COLORS } from "../content/index.js";
+import { api } from "../lib/backend.js";
 import { useProgress, PASS_RATIO } from "../lib/progress.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import Logo from "../components/Logo.jsx";
@@ -172,6 +173,8 @@ export default function Lesson() {
   const [notes, setNotes] = useState("");
   const [notesState, setNotesState] = useState("idle");
   const started = useRef(false);
+  const [content, setContent] = useState(null); // cours, exercice et quiz, chargés depuis le serveur
+  const [contentError, setContentError] = useState("");
   const tabsRef = useRef(null);
 
   useEffect(() => {
@@ -188,6 +191,20 @@ export default function Lesson() {
   const unlocked = track && lesson ? isUnlocked(track, index) : false;
 
   useEffect(() => {
+    if (!loaded || !unlocked || !track || !lesson) return;
+    let cancelled = false;
+    setContent(null);
+    setContentError("");
+    api
+      .getLesson(track.id, lesson.id)
+      .then((c) => !cancelled && setContent(c))
+      .catch((e) => !cancelled && setContentError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, unlocked, track, lesson]);
+
+  useEffect(() => {
     if (loaded && unlocked && !row && !started.current && track && lesson) {
       started.current = true;
       save({ track_id: track.id, lesson_id: lesson.id, status: "in_progress" }).catch(() => {});
@@ -196,6 +213,7 @@ export default function Lesson() {
 
   if (!track || !lesson) return <NotFound />;
   if (loading || !loaded) return <Spinner />;
+  if (unlocked && !content && !contentError) return <Spinner label="Chargement de la leçon…" />;
 
   const s = trackStats(track);
   const nextLesson = track.lessons[index + 1];
@@ -285,15 +303,18 @@ export default function Lesson() {
               </div>
 
               <div className="max-w-3xl px-6 py-8 sm:px-10">
-                {tab === "cours" && (
+                {contentError && (
+                  <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{contentError}</p>
+                )}
+                {content && tab === "cours" && (
                   <article>
-                    <Text text={lesson.intro} className="text-lg" />
-                    {lesson.toolUrl && (
-                      <a href={lesson.toolUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5">
+                    <Text text={content.intro} className="text-lg" />
+                    {content.toolUrl && (
+                      <a href={content.toolUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5">
                         Ouvrir l'outil de la leçon <ExternalLink className="h-4 w-4" />
                       </a>
                     )}
-                    {lesson.sections.map((sec, i) => (
+                    {content.sections.map((sec, i) => (
                       <section key={i} className="mt-10">
                         <h2 className="text-xl font-extrabold">{sec.title}</h2>
                         <Text text={sec.content} className="mt-3" />
@@ -312,21 +333,21 @@ export default function Lesson() {
                   </article>
                 )}
 
-                {tab === "exercice" && lesson.practicalCase && (
+                {content && tab === "exercice" && content.practicalCase && (
                   <div>
                     <h2 className="text-2xl font-extrabold">Mise en pratique</h2>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
                       <div className="rounded-lg border border-line p-4">
                         <p className="flex items-center gap-2 text-sm font-bold"><Target className="h-4 w-4 text-brand-700" /> Objectif</p>
-                        <p className="mt-2 text-sm leading-relaxed">{lesson.practicalCase.objective}</p>
+                        <p className="mt-2 text-sm leading-relaxed">{content.practicalCase.objective}</p>
                       </div>
                       <div className="rounded-lg border border-line p-4">
                         <p className="flex items-center gap-2 text-sm font-bold"><PackageCheck className="h-4 w-4 text-brand-700" /> Livrable attendu</p>
-                        <p className="mt-2 text-sm leading-relaxed">{lesson.practicalCase.deliverable}</p>
+                        <p className="mt-2 text-sm leading-relaxed">{content.practicalCase.deliverable}</p>
                       </div>
                     </div>
                     <h3 className="mt-8 font-extrabold">Étapes</h3>
-                    <div className="mt-3 rounded-lg bg-mist p-5"><Text text={lesson.practicalCase.instructions} className="text-[15px]" /></div>
+                    <div className="mt-3 rounded-lg bg-mist p-5"><Text text={content.practicalCase.instructions} className="text-[15px]" /></div>
                     <div className="mt-8 flex flex-wrap gap-3">
                       <button onClick={() => goTab("notes")} className="btn-secondary">Noter mes résultats</button>
                       <button onClick={() => goTab("quiz")} className="btn-dark">Passer au quiz <ArrowRight className="h-4 w-4" /></button>
@@ -349,7 +370,7 @@ export default function Lesson() {
                   </div>
                 )}
 
-                {tab === "quiz" && <Quiz key={lesson.id} quiz={lesson.quiz} onPassed={onPassed} alreadyDone={done} previousScore={row?.quiz_score} />}
+                {content && tab === "quiz" && <Quiz key={lesson.id} quiz={content.quiz} onPassed={onPassed} alreadyDone={done} previousScore={row?.quiz_score} />}
 
                 <nav className="mt-12 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
                   <Link to={`/parcours/${track.id}`} className="btn-ghost"><ArrowLeft className="h-4 w-4" /> Retour au parcours</Link>

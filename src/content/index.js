@@ -1,11 +1,8 @@
-import fondations from "./fondations.js";
-import videos from "./videos.js";
-import sites from "./sites.js";
-import dev from "./dev.js";
-import ecommerce from "./ecommerce.js";
-import freelance from "./freelance.js";
+// Catalogue public (sans le contenu des leçons). Le contenu complet est servi par l'API
+// aux seuls abonnés : voir src/content/full.js et scripts/build-catalog.mjs.
+import catalog from "./catalog.generated.js";
 
-export const TRACKS = [fondations, videos, sites, dev, ecommerce, freelance];
+export const TRACKS = catalog;
 
 export const getTrack = (id) => TRACKS.find((t) => t.id === id);
 

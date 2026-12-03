@@ -64,6 +64,7 @@ export function createDemoBackend() {
           answers: answers || {},
           interests: interests || [],
           is_admin: db.profiles.length === 0, // en démo, le premier compte créé est administrateur
+          has_access: true, // en démo, pas de paiement
           plan: "free",
           created_at: now(),
         });
@@ -115,6 +116,27 @@ export function createDemoBackend() {
       else db.progress.push(merged);
       save(db);
       return merged;
+    },
+    // En démo (développement local uniquement), le contenu est lu directement dans les fichiers.
+    // En production, ce code est retiré du site : le contenu ne passe que par l'API.
+    async getLesson(trackId, lessonId) {
+      if (import.meta.env.DEV) {
+        const { getFullLesson } = await import("../content/full.js");
+        const found = getFullLesson(trackId, lessonId);
+        if (found) return found.lesson;
+      }
+      throw new Error("Contenu indisponible en mode démo.");
+    },
+    billing: {
+      async checkout() {
+        return { url: "/" };
+      },
+      async confirm() {
+        return null;
+      },
+      async portal() {
+        throw new Error("Non disponible en mode démo.");
+      },
     },
     async createLead(lead) {
       const db = load();

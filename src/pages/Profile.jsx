@@ -5,6 +5,52 @@ import { api } from "../lib/backend.js";
 import { TRACKS } from "../content/index.js";
 import TrackIcon from "../components/TrackIcon.jsx";
 
+const STATUS = {
+  trialing: "Essai en cours",
+  active: "Abonnement actif",
+  past_due: "Paiement en attente",
+  canceled: "Résilié",
+  unpaid: "Impayé",
+  incomplete: "Paiement incomplet",
+  incomplete_expired: "Expiré",
+};
+
+function Subscription({ profile }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!profile) return null;
+  const end = profile.current_period_end ? new Date(profile.current_period_end).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
+  const manage = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { url } = await api.billing.portal();
+      window.location.assign(url);
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card space-y-3 p-5 sm:p-7">
+      <h2 className="font-bold">Mon abonnement</h2>
+      {profile.subscription_status ? (
+        <>
+          <p>
+            <span className="font-bold">{STATUS[profile.subscription_status] || profile.subscription_status}</span>
+            {end && (profile.subscription_status === "trialing" ? ` · essai jusqu'au ${end}, puis 39,99 €/mois` : ` · prochaine échéance le ${end}`)}
+          </p>
+          <p className="text-sm text-ink-muted">Changez de carte bancaire, téléchargez vos factures ou résiliez à tout moment.</p>
+          <button onClick={manage} disabled={busy} className="btn-secondary">{busy ? "Ouverture…" : "Gérer mon abonnement"}</button>
+        </>
+      ) : (
+        <p className="text-sm text-ink-muted">{profile.is_admin ? "Compte administrateur : accès complet sans abonnement." : "Aucun abonnement."}</p>
+      )}
+      {error && <p className="text-sm text-red-700">{error}</p>}
+    </section>
+  );
+}
+
 export default function Profile() {
   const { profile, user, refreshProfile, mode } = useAuth();
   const [form, setForm] = useState({ full_name: "", phone: "", interests: [] });
@@ -98,6 +144,8 @@ export default function Profile() {
           {state === "error" && <span className="text-sm text-red-600">Une erreur est survenue.</span>}
         </div>
       </form>
+
+      {mode === "api" && <Subscription profile={profile} />}
 
       {mode === "api" && (
         <form onSubmit={changePassword} className="card space-y-4 p-5 sm:p-7">

@@ -16,7 +16,7 @@ export default function Tracks() {
   const matches = q
     ? TRACKS.map((t) => {
         const nq = norm(q);
-        const lessons = t.lessons.filter((l) => norm([l.title, l.summary, ...l.sections.map((s) => s.title)].join(" ")).includes(nq));
+        const lessons = t.lessons.filter((l) => norm([l.title, l.summary, ...l.sectionTitles].join(" ")).includes(nq));
         const trackHit = norm([t.title, t.tagline, t.description].join(" ")).includes(nq);
         return { track: t, lessons, hit: trackHit || lessons.length > 0 };
       }).filter((x) => x.hit)
