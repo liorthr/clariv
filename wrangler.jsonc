@@ -1,0 +1,18 @@
+{
+  // Configuration Cloudflare (projet Workers « clariv »)
+  "name": "clariv",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "clariv", "database_id": "f1a4469d-b186-4a7f-ae11-49c3a50b3251" }
+  ],
+  // ADMIN_EMAIL se règle dans le tableau de bord (Settings > Variables) ; on ne l'écrase pas au déploiement
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

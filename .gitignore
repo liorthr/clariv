@@ -5,3 +5,5 @@ dist
 .DS_Store
 *.csv
 .wrangler
+
+.dev.vars
