@@ -1,69 +1,37 @@
 /** @type {import('tailwindcss').Config} */
-// Monde visuel « la lampe de bureau du soir » — voir DESIGN.md
+// Style « plateforme de cours en ligne » : blanc, texte quasi noir, violet Clariv pour l'action.
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Geist", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["Fraunces", "ui-serif", "Georgia", "serif"],
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
-        // encre : la nuit autour de la lampe (test /form, barre latérale)
-        ink: {
-          950: "#0e0b26",
-          900: "#16123a",
-          800: "#211b52",
-          700: "#2e2669",
-          600: "#3f3592",
-          400: "#8e86c9",
-          300: "#b6b0e0",
-          200: "#d8d4f1",
-        },
-        // papier : le cahier sous la lampe (plateforme)
-        paper: {
-          DEFAULT: "#faf7f2",
-          50: "#fdfcf9",
-          100: "#f4efe6",
-          200: "#e9e2d5",
-          300: "#d9cfbd",
-        },
-        // lampe : la lumière qui montre où vous en êtes
-        lamp: {
-          100: "#fdf0d2",
-          200: "#fbe0a2",
-          300: "#f8cc6a",
-          400: "#f4b740",
-          500: "#e39b17",
-          700: "#8a5a00",
-          800: "#6b4500",
-        },
-        // violet du logo
+        ink: { DEFAULT: "#1c1d1f", soft: "#2d2f31", muted: "#6a6f73" },
+        line: { DEFAULT: "#d1d7dc", soft: "#e4e8eb" },
+        mist: { DEFAULT: "#f7f9fa", 2: "#eef1f3" },
+        // violet dérivé du logo Clariv
         brand: {
-          50: "#f4f3fb",
-          100: "#e8e5f7",
-          200: "#d2cdef",
-          300: "#b0a7e2",
-          400: "#8a7dd1",
-          500: "#6a5bc0",
-          600: "#5244a8",
-          700: "#3f3392",
-          800: "#372b87",
-          900: "#251d5c",
+          50: "#f3f0ff",
+          100: "#e6e0ff",
+          200: "#cfc3ff",
+          300: "#ac99ff",
+          400: "#8a6df5",
+          500: "#6d4fe3",
+          600: "#5a3dd0",
+          700: "#4a2fb3",
+          800: "#3b2590",
+          900: "#2a1a68",
         },
-        text: {
-          DEFAULT: "#1d1a2e",
-          muted: "#5b5570",
-          faint: "#7c7690",
-        },
+        gold: { 100: "#fcf3e2", 500: "#b4690e", 600: "#8f520a" },
+        success: { 50: "#e6f4ee", 600: "#1e7e4f", 700: "#17663f" },
       },
       boxShadow: {
-        soft: "0 1px 2px rgba(29,26,46,.05), 0 6px 20px -8px rgba(29,26,46,.12)",
-        lift: "0 2px 4px rgba(29,26,46,.06), 0 18px 40px -16px rgba(29,26,46,.22)",
+        card: "0 2px 4px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.08)",
+        pop: "0 2px 4px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.14)",
       },
-      transitionTimingFunction: {
-        "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
-      },
+      maxWidth: { page: "1340px" },
     },
   },
   plugins: [],

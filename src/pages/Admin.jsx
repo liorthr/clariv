@@ -117,19 +117,19 @@ export default function Admin() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-page space-y-6 px-4 py-10 sm:px-6">
       <div>
-        <h1 className="font-display text-4xl font-semibold text-ink-900 sm:text-5xl">Administration</h1>
-        <p className="mt-1 text-text-muted">Membres, prospects du questionnaire et messages.</p>
+        <h1 className="text-3xl font-extrabold sm:text-4xl">Administration</h1>
+        <p className="mt-1 text-ink-muted">Membres, prospects du questionnaire et messages.</p>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl bg-paper-100 p-1">
+      <div className="flex gap-1 overflow-x-auto rounded-xl bg-mist p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
             className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === t.id ? "bg-white text-ink-900 shadow-sm" : "text-text-muted hover:text-ink-900"
+              tab === t.id ? "bg-white text-ink shadow-sm" : "text-ink-muted hover:text-ink"
             }`}
           >
             {t.label}
@@ -148,7 +148,7 @@ export default function Admin() {
               { icon: Mail, label: "Nouveaux messages", value: newMessages },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="card p-5">
-                <div className="flex items-center gap-2 text-text-muted">
+                <div className="flex items-center gap-2 text-ink-muted">
                   <Icon className="h-4 w-4" /> <span className="text-sm">{label}</span>
                 </div>
                 <p className="mt-2 text-2xl font-bold">{value}</p>
@@ -157,14 +157,14 @@ export default function Admin() {
           </div>
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-paper-100 text-left text-text-muted">
+              <thead className="bg-mist text-left text-ink-muted">
                 <tr>
                   <th className="px-5 py-3 font-medium">Parcours</th>
                   <th className="px-5 py-3 font-medium">Apprenants</th>
                   <th className="px-5 py-3 font-medium">Leçons validées</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-paper-200">
+              <tbody className="divide-y divide-line">
                 {perTrack.map(({ track, learners, completions }) => (
                   <tr key={track.id}>
                     <td className="px-5 py-3 font-medium">{track.title}</td>
@@ -181,7 +181,7 @@ export default function Admin() {
       {tab === "members" && (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-paper-100 text-left text-text-muted">
+            <thead className="bg-mist text-left text-ink-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">Membre</th>
                 <th className="px-5 py-3 font-medium">Inscription</th>
@@ -191,26 +191,26 @@ export default function Admin() {
                 <th className="px-5 py-3 font-medium"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-paper-200">
+            <tbody className="divide-y divide-line">
               {data.profiles.map((p) => {
                 const u = perUser.get(p.id) || { done: 0, last: null };
                 return (
                   <tr key={p.id}>
                     <td className="px-5 py-3">
                       <p className="font-medium">{p.full_name || "—"} {p.is_admin && <span className="badge bg-brand-50 text-brand-700 ml-1">admin</span>}</p>
-                      <p className="text-text-muted">{p.email}</p>
-                      {p.phone && <p className="text-text-faint">{p.phone}</p>}
+                      <p className="text-ink-muted">{p.email}</p>
+                      {p.phone && <p className="text-ink-muted">{p.phone}</p>}
                     </td>
-                    <td className="px-5 py-3 text-text-muted">{fmt(p.created_at)}</td>
-                    <td className="px-5 py-3 text-text-muted">{(p.interests || []).map((i) => getTrack(i)?.title).filter(Boolean).join(", ") || "—"}</td>
+                    <td className="px-5 py-3 text-ink-muted">{fmt(p.created_at)}</td>
+                    <td className="px-5 py-3 text-ink-muted">{(p.interests || []).map((i) => getTrack(i)?.title).filter(Boolean).join(", ") || "—"}</td>
                     <td className="px-5 py-3">
                       {u.done} / {totalLessons}
                     </td>
-                    <td className="px-5 py-3 text-text-muted">{fmt(u.last)}</td>
+                    <td className="px-5 py-3 text-ink-muted">{fmt(u.last)}</td>
                     <td className="px-5 py-3 text-right">
                       {resetFor?.id === p.id ? (
                         <span className="text-xs">
-                          Nouveau mot de passe : <code className="rounded bg-paper-100 px-1.5 py-0.5 font-mono text-sm text-ink-900">{resetFor.password}</code>
+                          Nouveau mot de passe : <code className="rounded bg-mist px-1.5 py-0.5 font-mono text-sm text-ink">{resetFor.password}</code>
                         </span>
                       ) : (
                         <button onClick={() => resetPassword(p)} className="text-xs font-medium text-brand-700 hover:underline">
@@ -223,7 +223,7 @@ export default function Admin() {
               })}
               {data.profiles.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-text-muted">Aucun membre pour l'instant.</td>
+                  <td colSpan={6} className="px-5 py-8 text-center text-ink-muted">Aucun membre pour l'instant.</td>
                 </tr>
               )}
             </tbody>
@@ -244,15 +244,15 @@ export default function Admin() {
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-medium">{l.first_name || "—"} · {l.email}</p>
-                    <p className="text-sm text-text-muted">{l.phone || "Pas de téléphone"}</p>
+                    <p className="text-sm text-ink-muted">{l.phone || "Pas de téléphone"}</p>
                   </div>
-                  <span className="text-sm text-text-muted">{fmt(l.created_at)}</span>
+                  <span className="text-sm text-ink-muted">{fmt(l.created_at)}</span>
                 </summary>
-                <dl className="mt-4 grid gap-x-6 gap-y-2 border-t border-paper-200 pt-4 text-sm sm:grid-cols-2">
+                <dl className="mt-4 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-sm sm:grid-cols-2">
                   {Object.entries(ANSWER_LABELS).map(([k, label]) =>
                     l.answers?.[k] !== undefined ? (
                       <div key={k}>
-                        <dt className="text-text-muted">{label}</dt>
+                        <dt className="text-ink-muted">{label}</dt>
                         <dd className="font-medium">{Array.isArray(l.answers[k]) ? l.answers[k].map((x) => getTrack(x)?.title || x).join(", ") : l.answers[k]}</dd>
                       </div>
                     ) : null
@@ -260,7 +260,7 @@ export default function Admin() {
                 </dl>
               </details>
             ))}
-            {data.leads.length === 0 && <p className="card p-8 text-center text-text-muted">Aucun prospect pour l'instant.</p>}
+            {data.leads.length === 0 && <p className="card p-8 text-center text-ink-muted">Aucun prospect pour l'instant.</p>}
           </div>
         </div>
       )}
@@ -271,21 +271,21 @@ export default function Admin() {
             <div key={m.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold">{m.subject}</p>
-                  <p className="text-sm text-text-muted">
+                  <p className="font-bold">{m.subject}</p>
+                  <p className="text-sm text-ink-muted">
                     {m.name || "—"} · <a className="text-brand-700 hover:underline" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: " + m.subject)}`}>{m.email}</a> · {fmt(m.created_at)}
                   </p>
                 </div>
-                <select value={m.status} onChange={(e) => setStatus(m.id, e.target.value)} className="rounded-lg border border-paper-200 px-3 py-1.5 text-sm">
+                <select value={m.status} onChange={(e) => setStatus(m.id, e.target.value)} className="rounded-lg border border-line px-3 py-1.5 text-sm">
                   <option value="nouveau">Nouveau</option>
                   <option value="lu">Lu</option>
                   <option value="traité">Traité</option>
                 </select>
               </div>
-              <p className="mt-3 whitespace-pre-line text-sm text-text">{m.message}</p>
+              <p className="mt-3 whitespace-pre-line text-sm text-ink">{m.message}</p>
             </div>
           ))}
-          {data.messages.length === 0 && <p className="card p-8 text-center text-text-muted">Aucun message.</p>}
+          {data.messages.length === 0 && <p className="card p-8 text-center text-ink-muted">Aucun message.</p>}
         </div>
       )}
     </div>

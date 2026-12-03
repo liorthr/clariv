@@ -50,20 +50,20 @@ export default function Help() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-page space-y-8 px-4 py-10 sm:px-6">
       <div>
-        <h1 className="font-display text-4xl font-semibold text-ink-900 sm:text-5xl">Aide</h1>
-        <p className="mt-1 text-text-muted">Les réponses aux questions fréquentes, et un formulaire pour nous écrire.</p>
+        <h1 className="text-3xl font-extrabold sm:text-4xl">Aide</h1>
+        <p className="mt-1 text-ink-muted">Les réponses aux questions fréquentes, et un formulaire pour nous écrire.</p>
       </div>
 
-      <div className="card divide-y divide-paper-200">
+      <div className="card divide-y divide-line">
         {FAQ.map((item, i) => (
           <div key={i}>
             <button onClick={() => setOpen(open === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left">
-              <span className="font-medium text-ink-900">{item.q}</span>
-              <ChevronDown className={`h-5 w-5 shrink-0 text-text-faint transition ${open === i ? "rotate-180" : ""}`} />
+              <span className="font-medium text-ink">{item.q}</span>
+              <ChevronDown className={`h-5 w-5 shrink-0 text-ink-muted transition ${open === i ? "rotate-180" : ""}`} />
             </button>
-            {open === i && <p className="px-5 pb-5 text-sm leading-relaxed text-text-muted">{item.a}</p>}
+            {open === i && <p className="px-5 pb-5 text-sm leading-relaxed text-ink-muted">{item.a}</p>}
           </div>
         ))}
       </div>
@@ -75,13 +75,13 @@ export default function Help() {
           </div>
           <div>
             <h2 className="text-lg font-bold">Nous contacter</h2>
-            <p className="text-sm text-text-muted">Réponse sous 24 heures ouvrées.</p>
+            <p className="text-sm text-ink-muted">Réponse sous 24 heures ouvrées.</p>
           </div>
         </div>
 
         {state === "sent" ? (
-          <div className="mt-6 rounded-2xl border border-lamp-300 bg-lamp-100 p-5 text-ink-900">
-            <p className="flex items-center gap-2 font-semibold">
+          <div className="mt-6 rounded-2xl border border-success-600 bg-success-50 p-5 text-ink">
+            <p className="flex items-center gap-2 font-bold">
               <CheckCircle2 className="h-5 w-5" /> Message envoyé !
             </p>
             <p className="mt-1 text-sm">Nous vous répondrons par email dès que possible.</p>

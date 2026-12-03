@@ -47,10 +47,10 @@ export default function Profile() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-page space-y-8 px-4 py-10 sm:px-6">
       <div>
-        <h1 className="font-display text-4xl font-semibold text-ink-900 sm:text-5xl">Mon profil</h1>
-        <p className="mt-1 text-text-muted">{user?.email}</p>
+        <h1 className="text-3xl font-extrabold sm:text-4xl">Mon profil</h1>
+        <p className="mt-1 text-ink-muted">{user?.email}</p>
       </div>
 
       <form onSubmit={save} className="card space-y-6 p-5 sm:p-7">
@@ -67,7 +67,7 @@ export default function Profile() {
 
         <div>
           <p className="label">Mes objectifs</p>
-          <p className="mb-3 text-sm text-text-muted">Les parcours choisis seront mis en avant sur votre tableau de bord.</p>
+          <p className="mb-3 text-sm text-ink-muted">Les parcours choisis seront mis en avant sur votre tableau de bord.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {TRACKS.filter((t) => t.id !== "fondations").map((t) => {
               const on = form.interests.includes(t.id);
@@ -77,12 +77,12 @@ export default function Profile() {
                   key={t.id}
                   onClick={() => toggle(t.id)}
                   className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${
-                    on ? "border-ink-900 bg-white ring-2 ring-lamp-200" : "border-paper-200 hover:bg-white"
+                    on ? "border-brand-600 bg-brand-50 ring-2 ring-brand-200" : "border-line hover:bg-white"
                   }`}
                 >
                   <TrackIcon track={t} size="sm" />
                   <span className="flex-1 text-sm font-medium">{t.title}</span>
-                  {on && <CheckCircle2 className="h-5 w-5 text-lamp-500" />}
+                  {on && <CheckCircle2 className="h-5 w-5 text-success-700" />}
                 </button>
               );
             })}
@@ -94,7 +94,7 @@ export default function Profile() {
             {state === "saving" && <Loader2 className="h-4 w-4 animate-spin" />}
             Enregistrer
           </button>
-          {state === "saved" && <span className="text-sm text-lamp-700">Profil mis à jour ✓</span>}
+          {state === "saved" && <span className="text-sm text-success-700">Profil mis à jour ✓</span>}
           {state === "error" && <span className="text-sm text-red-600">Une erreur est survenue.</span>}
         </div>
       </form>
@@ -102,12 +102,12 @@ export default function Profile() {
       {mode === "api" && (
         <form onSubmit={changePassword} className="card space-y-4 p-5 sm:p-7">
           <h2 className="font-bold">Changer mon mot de passe</h2>
-          <p className="text-sm text-text-muted">Si vous avez reçu un mot de passe provisoire, remplacez-le ici.</p>
+          <p className="text-sm text-ink-muted">Si vous avez reçu un mot de passe provisoire, remplacez-le ici.</p>
           <input type="password" className="input max-w-sm" placeholder="Mot de passe actuel" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} autoComplete="current-password" />
           <input type="password" className="input max-w-sm" placeholder="Nouveau mot de passe (8 caractères minimum)" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
           <div className="flex items-center gap-3">
             <button className="btn-secondary">Mettre à jour</button>
-            {pwdState && <span className="text-sm text-text-muted">{pwdState}</span>}
+            {pwdState && <span className="text-sm text-ink-muted">{pwdState}</span>}
           </div>
         </form>
       )}

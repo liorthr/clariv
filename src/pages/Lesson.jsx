@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Clock, ExternalLink, Lightbulb, Target, PackageCheck,
-  CheckCircle2, XCircle, RotateCcw, Lock, Loader2, Check,
+  ArrowLeft, ArrowRight, Clock, ExternalLink, Lightbulb, Target, PackageCheck, CheckCircle2, XCircle,
+  RotateCcw, Lock, Loader2, PlayCircle, ChevronRight, X, ListChecks,
 } from "lucide-react";
-import { getLesson } from "../content/index.js";
+import { getLesson, TRACK_COLORS } from "../content/index.js";
 import { useProgress, PASS_RATIO } from "../lib/progress.jsx";
-import { TracingBeam } from "../components/aceternity/TracingBeam.jsx";
+import { useAuth } from "../lib/auth.jsx";
+import Logo from "../components/Logo.jsx";
+import DemoBanner from "../components/DemoBanner.jsx";
+import Spinner from "../components/Spinner.jsx";
 import { cn } from "../lib/cn.js";
 import NotFound from "./NotFound.jsx";
 
-function Paragraphs({ text, className = "" }) {
-  return <div className={cn("whitespace-pre-line text-[17px] leading-[1.75] text-text", className)}>{text}</div>;
+function Text({ text, className = "" }) {
+  return <div className={cn("whitespace-pre-line text-base leading-[1.7] text-ink", className)}>{text}</div>;
 }
 
 function Quiz({ quiz, onPassed, alreadyDone, previousScore }) {
@@ -27,7 +30,7 @@ function Quiz({ quiz, onPassed, alreadyDone, previousScore }) {
 
   const submit = async () => {
     setSubmitted(true);
-    if (correct / total >= PASS_RATIO) {
+    if (passed) {
       setSaving(true);
       try {
         await onPassed(score);
@@ -38,104 +41,138 @@ function Quiz({ quiz, onPassed, alreadyDone, previousScore }) {
   };
 
   return (
-    <section className="rounded-[28px] border border-paper-200 bg-white p-6 shadow-soft sm:p-9" aria-labelledby="quiz-title">
-      <h2 id="quiz-title" className="font-display text-3xl font-semibold text-ink-900">Quiz de validation</h2>
-      <p className="mt-2 text-text-muted">
-        {needed} bonne{needed > 1 ? "s" : ""} réponse{needed > 1 ? "s" : ""} sur {total} pour valider la leçon.
-        {alreadyDone && typeof previousScore === "number" ? ` Déjà validée avec ${previousScore} %.` : ""}
+    <div>
+      <h2 className="text-2xl font-extrabold">Quiz de validation</h2>
+      <p className="mt-1 text-ink-muted">
+        {needed} bonne{needed > 1 ? "s" : ""} réponse{needed > 1 ? "s" : ""} sur {total} pour valider la leçon et débloquer la suivante.
+        {alreadyDone && typeof previousScore === "number" ? ` Déjà réussi avec ${previousScore} %.` : ""}
       </p>
-
-      <div className="mt-8 space-y-9">
+      <div className="mt-8 space-y-8">
         {quiz.map((q, i) => (
           <fieldset key={i}>
-            <legend className="text-[17px] font-semibold text-ink-900">
-              <span className="mr-2 text-text-faint tabular">{i + 1}.</span>
-              {q.question}
+            <legend className="font-bold">
+              Question {i + 1} : {q.question}
             </legend>
-            <div className="mt-4 grid gap-2.5">
+            <div className="mt-3 space-y-2">
               {q.options.map((opt, j) => {
                 const chosen = answers[i] === j;
-                const isRight = j === q.correct;
+                const right = j === q.correct;
                 return (
-                  <button
+                  <label
                     key={j}
-                    type="button"
-                    disabled={submitted}
-                    aria-pressed={chosen}
-                    onClick={() => setAnswers((a) => ({ ...a, [i]: j }))}
                     className={cn(
-                      "flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] transition-all duration-200",
-                      !submitted && (chosen ? "border-ink-900 bg-ink-900 text-paper-50" : "border-paper-300 bg-paper-50 hover:border-text-faint hover:bg-white"),
-                      submitted && isRight && "border-lamp-400 bg-lamp-100 text-ink-900",
-                      submitted && chosen && !isRight && "border-red-300 bg-red-50 text-red-900",
-                      submitted && !chosen && !isRight && "border-paper-200 bg-paper-50 text-text-faint"
+                      "flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-[15px] transition-colors",
+                      !submitted && (chosen ? "border-brand-600 bg-brand-50" : "border-line hover:bg-mist"),
+                      submitted && right && "border-success-600 bg-success-50",
+                      submitted && chosen && !right && "border-red-400 bg-red-50",
+                      submitted && !chosen && !right && "border-line text-ink-muted",
+                      submitted && "cursor-default"
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                        !submitted && (chosen ? "border-lamp-400 bg-lamp-400 text-ink-950" : "border-paper-300 text-text-muted"),
-                        submitted && "border-transparent"
-                      )}
-                    >
-                      {submitted && isRight ? <CheckCircle2 className="h-5 w-5 text-lamp-700" /> : submitted && chosen ? <XCircle className="h-5 w-5 text-red-600" /> : String.fromCharCode(65 + j)}
-                    </span>
+                    <input
+                      type="radio"
+                      name={`q${i}`}
+                      className="h-4 w-4 accent-brand-600"
+                      checked={chosen}
+                      disabled={submitted}
+                      onChange={() => setAnswers((a) => ({ ...a, [i]: j }))}
+                    />
                     <span className="flex-1">{opt}</span>
-                  </button>
+                    {submitted && right && <CheckCircle2 className="h-5 w-5 text-success-600" />}
+                    {submitted && chosen && !right && <XCircle className="h-5 w-5 text-red-600" />}
+                  </label>
                 );
               })}
             </div>
-            {submitted && q.explain && <p className="mt-3 text-sm leading-relaxed text-text-muted">{q.explain}</p>}
+            {submitted && q.explain && <p className="mt-2 text-sm text-ink-muted">{q.explain}</p>}
           </fieldset>
         ))}
       </div>
-
-      <div className="mt-10">
+      <div className="mt-8">
         {!submitted ? (
           <div className="flex flex-wrap items-center gap-4">
-            <button onClick={submit} disabled={answered < total} className="btn-primary btn-lg">
-              Valider mes réponses
-            </button>
-            <span className="text-sm text-text-muted tabular">
-              {answered} / {total} réponses
-            </span>
+            <button onClick={submit} disabled={answered < total} className="btn-primary btn-lg">Valider mes réponses</button>
+            <span className="text-sm text-ink-muted tabular">{answered} / {total} réponses</span>
           </div>
         ) : (
-          <div className={cn("rounded-2xl border p-6", passed ? "border-lamp-300 bg-lamp-100" : "border-paper-300 bg-paper-100")} role="status">
-            <p className="font-display text-2xl font-semibold text-ink-900 tabular">
-              {passed ? "Leçon validée." : "Pas encore."} {correct} sur {total}, soit {score} %.
+          <div className={cn("rounded-lg border p-5", passed ? "border-success-600 bg-success-50" : "border-gold-500 bg-gold-100")} role="status">
+            <p className="text-lg font-extrabold">
+              {passed ? "Bravo, leçon validée !" : "Pas encore validée."} {correct} / {total} ({score} %)
             </p>
-            <p className="mt-1.5 text-text-muted">
+            <p className="mt-1 text-sm">
               {passed
                 ? saving
                   ? "Enregistrement de votre progression…"
-                  : "Votre progression est enregistrée, la leçon suivante est débloquée."
-                : `Il faut ${needed} bonnes réponses. Relisez les passages concernés, puis recommencez.`}
+                  : "Votre progression est enregistrée et la leçon suivante est débloquée."
+                : `Il faut ${needed} bonnes réponses. Relisez le cours, puis recommencez.`}
             </p>
-            <button
-              onClick={() => {
-                setAnswers({});
-                setSubmitted(false);
-              }}
-              className="btn-secondary mt-5"
-            >
+            <button onClick={() => { setAnswers({}); setSubmitted(false); }} className="btn-secondary mt-4">
               <RotateCcw className="h-4 w-4" /> Recommencer le quiz
             </button>
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }
+
+function Contents({ track, currentId, onNavigate }) {
+  const { isDone, isUnlocked, trackStats } = useProgress();
+  const s = trackStats(track);
+  return (
+    <div>
+      <div className="border-b border-line px-4 py-4">
+        <p className="font-bold">Contenu du parcours</p>
+        <p className="mt-0.5 text-xs text-ink-muted tabular">{s.done} / {s.total} leçons validées</p>
+      </div>
+      <ol>
+        {track.lessons.map((l, i) => {
+          const done = isDone(track.id, l.id);
+          const unlocked = isUnlocked(track, i);
+          const current = l.id === currentId;
+          const inner = (
+            <div className={cn("flex gap-3 px-4 py-3", current ? "bg-brand-50" : unlocked ? "hover:bg-mist" : "")}>
+              <span className="mt-0.5">
+                {done ? <CheckCircle2 className="h-5 w-5 text-success-600" /> : unlocked ? <PlayCircle className={cn("h-5 w-5", current ? "text-brand-700" : "text-ink")} /> : <Lock className="h-5 w-5 text-ink-muted" />}
+              </span>
+              <div className="min-w-0">
+                <p className={cn("text-sm", current ? "font-bold text-brand-800" : unlocked ? "text-ink" : "text-ink-muted")}>
+                  {i + 1}. {l.title}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted tabular"><Clock className="h-3 w-3" /> {l.duration} min</p>
+              </div>
+            </div>
+          );
+          return (
+            <li key={l.id} className="border-b border-line-soft">
+              {unlocked && !current ? <Link to={`/lecon/${track.id}/${l.id}`} onClick={onNavigate}>{inner}</Link> : inner}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+const TABS = [
+  { id: "cours", label: "Cours" },
+  { id: "exercice", label: "Exercice" },
+  { id: "notes", label: "Notes" },
+  { id: "quiz", label: "Quiz" },
+];
 
 export default function Lesson() {
   const { trackId, lessonId } = useParams();
   const { track, lesson, index } = getLesson(trackId, lessonId);
-  const { loaded, get, isUnlocked, save } = useProgress();
+  const { loaded, get, isUnlocked, save, trackStats } = useProgress();
+  const { loading } = useAuth();
   const row = track && lesson ? get(track.id, lesson.id) : null;
+  const [tab, setTab] = useState("cours");
+  const [showContents, setShowContents] = useState(false);
   const [notes, setNotes] = useState("");
   const [notesState, setNotesState] = useState("idle");
   const started = useRef(false);
+  const tabsRef = useRef(null);
 
   useEffect(() => {
     setNotes(row?.notes || "");
@@ -144,6 +181,7 @@ export default function Lesson() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setTab("cours");
     started.current = false;
   }, [trackId, lessonId]);
 
@@ -156,26 +194,17 @@ export default function Lesson() {
     }
   }, [loaded, unlocked, row, track, lesson, save]);
 
-  if (!track || !lesson) return <NotFound inline />;
-  if (!loaded) return null;
+  if (!track || !lesson) return <NotFound />;
+  if (loading || !loaded) return <Spinner />;
 
+  const s = trackStats(track);
   const nextLesson = track.lessons[index + 1];
   const done = row?.status === "completed";
 
-  if (!unlocked) {
-    return (
-      <div className="mx-auto max-w-lg py-16 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-paper-100 text-text-muted">
-          <Lock className="h-5 w-5" />
-        </div>
-        <h1 className="mt-5 font-display text-3xl font-semibold text-ink-900">Leçon verrouillée</h1>
-        <p className="mt-3 text-text-muted">Réussissez d'abord le quiz de la leçon précédente pour ouvrir celle-ci.</p>
-        <Link to={`/parcours/${track.id}`} className="btn-primary mt-8">
-          Retour au parcours
-        </Link>
-      </div>
-    );
-  }
+  const goTab = (id) => {
+    setTab(id);
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const onPassed = (score) =>
     save({
@@ -198,117 +227,167 @@ export default function Lesson() {
   };
 
   return (
-    <TracingBeam className="max-w-3xl">
-      <article className="space-y-14">
-        <header>
-          <Link to={`/parcours/${track.id}`} className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-ink-900">
-            <ArrowLeft className="h-4 w-4" /> {track.title}
+    <div className="min-h-screen bg-white">
+      <DemoBanner />
+      {/* barre du lecteur */}
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-4 bg-ink px-4 text-white">
+        <Logo invert size="sm" to="/" />
+        <span className="hidden h-6 w-px bg-white/25 sm:block" />
+        <Link to={`/parcours/${track.id}`} className="hidden truncate text-sm font-bold hover:underline sm:block">{track.title}</Link>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden text-sm text-white/80 tabular md:inline">Votre progression : {s.done} / {s.total}</span>
+          <button onClick={() => setShowContents(true)} className="btn border border-white/40 px-3 py-1.5 text-white hover:bg-white/10 lg:hidden">
+            <ListChecks className="h-4 w-4" /> Contenu
+          </button>
+          <Link to={`/parcours/${track.id}`} className="btn border border-white/40 px-3 py-1.5 text-white hover:bg-white/10" aria-label="Quitter la leçon">
+            <X className="h-4 w-4" /> <span className="hidden sm:inline">Quitter</span>
           </Link>
-          <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.1] text-ink-900 sm:text-5xl">{lesson.title}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-text-muted tabular">
-            <span>
-              Leçon {index + 1} sur {track.lessons.length}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-4 w-4" /> {lesson.duration} min
-            </span>
-            {done && (
-              <span className="inline-flex items-center gap-1.5 font-medium text-lamp-700">
-                <Check className="h-4 w-4" /> Validée
-              </span>
-            )}
-          </div>
-          <p className="mt-8 max-w-[62ch] font-display text-[21px] leading-[1.6] text-ink-800">{lesson.intro}</p>
-          {lesson.toolUrl && (
-            <a href={lesson.toolUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-6">
-              Ouvrir l'outil de la leçon <ExternalLink className="h-4 w-4" />
-            </a>
-          )}
-        </header>
+        </div>
+      </header>
 
-        {lesson.sections.map((s, i) => (
-          <section key={i} className="max-w-[68ch]">
-            <h2 className="font-display text-[28px] font-semibold leading-tight text-ink-900">{s.title}</h2>
-            <Paragraphs text={s.content} className="mt-5" />
-            {s.tips && (
-              <aside className="mt-7 flex gap-4 rounded-2xl border border-lamp-200 bg-lamp-100/70 p-5">
-                <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-lamp-700" />
-                <p className="text-[15px] leading-relaxed text-ink-900">{s.tips}</p>
-              </aside>
-            )}
-          </section>
-        ))}
-
-        {lesson.practicalCase && (
-          <section className="on-ink relative overflow-hidden rounded-[28px] bg-ink-900 p-7 text-paper-50 sm:p-10" aria-labelledby="practice-title">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-lamp-400/20 blur-3xl" />
-            <h2 id="practice-title" className="relative font-display text-3xl font-semibold">Mise en pratique</h2>
-            <div className="relative mt-6 grid gap-6 sm:grid-cols-2">
-              <div className="flex gap-3">
-                <Target className="mt-0.5 h-5 w-5 shrink-0 text-lamp-300" />
-                <div>
-                  <p className="text-sm font-medium text-ink-300">Objectif</p>
-                  <p className="mt-1 text-paper-50">{lesson.practicalCase.objective}</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-lamp-300" />
-                <div>
-                  <p className="text-sm font-medium text-ink-300">Livrable attendu</p>
-                  <p className="mt-1 text-paper-50">{lesson.practicalCase.deliverable}</p>
-                </div>
-              </div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
+        <main className="min-w-0">
+          {!unlocked ? (
+            <div className="mx-auto max-w-lg px-6 py-20 text-center">
+              <Lock className="mx-auto h-10 w-10 text-ink-muted" />
+              <h1 className="mt-4 text-2xl font-extrabold">Leçon verrouillée</h1>
+              <p className="mt-2 text-ink-muted">Réussissez d'abord le quiz de la leçon précédente pour ouvrir celle-ci.</p>
+              <Link to={`/parcours/${track.id}`} className="btn-primary mt-6">Retour au parcours</Link>
             </div>
-            <div className="relative mt-8 rounded-2xl border border-ink-700 bg-ink-950/50 p-5 sm:p-6">
-              <Paragraphs text={lesson.practicalCase.instructions} className="text-[15px] leading-relaxed text-ink-200" />
-            </div>
-          </section>
-        )}
-
-        <section aria-labelledby="notes-title">
-          <h2 id="notes-title" className="font-display text-2xl font-semibold text-ink-900">Mes notes</h2>
-          <p className="mt-1 text-sm text-text-muted">Vos idées, vos prompts qui fonctionnent, le résultat de l'exercice.</p>
-          <textarea
-            className="input mt-4 min-h-[140px] resize-y bg-white leading-relaxed"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            aria-label="Mes notes"
-          />
-          <div className="mt-3 flex items-center gap-3">
-            <button onClick={saveNotes} className="btn-secondary" disabled={notesState === "saving"}>
-              {notesState === "saving" && <Loader2 className="h-4 w-4 animate-spin" />}
-              Enregistrer mes notes
-            </button>
-            {notesState === "saved" && <span className="text-sm text-lamp-700">Notes enregistrées</span>}
-            {notesState === "error" && <span className="text-sm text-red-700">L'enregistrement a échoué, réessayez.</span>}
-          </div>
-        </section>
-
-        <Quiz key={lesson.id} quiz={lesson.quiz} onPassed={onPassed} alreadyDone={done} previousScore={row?.quiz_score} />
-
-        <nav className="flex flex-col-reverse gap-3 border-t border-paper-200 pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <Link to={`/parcours/${track.id}`} className="btn-ghost">
-            <ArrowLeft className="h-4 w-4" /> Retour au parcours
-          </Link>
-          {nextLesson ? (
-            done ? (
-              <Link to={`/lecon/${track.id}/${nextLesson.id}`} className="btn-primary btn-lg">
-                Leçon suivante : {nextLesson.title} <ArrowRight className="h-4 w-4" />
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-2 text-sm text-text-muted">
-                <Lock className="h-4 w-4" /> Réussissez le quiz pour ouvrir la leçon suivante
-              </span>
-            )
           ) : (
-            done && (
-              <Link to="/parcours" className="btn-primary btn-lg">
-                Parcours terminé. Voir les autres parcours <ArrowRight className="h-4 w-4" />
-              </Link>
-            )
+            <>
+              {/* bandeau de la leçon (à la place d'une vidéo) */}
+              <div className="relative bg-ink">
+                <div className={cn("absolute inset-0 bg-gradient-to-br opacity-50", (TRACK_COLORS[track.color] || TRACK_COLORS.brand).cover)} aria-hidden="true" />
+                <div className="relative bg-gradient-to-t from-ink via-ink/80 to-ink/40 px-6 py-12 sm:px-10 sm:py-16">
+                  <p className="text-sm font-bold text-white/80">Leçon {index + 1} sur {track.lessons.length} · {lesson.duration} min</p>
+                  <h1 className="mt-2 max-w-3xl text-3xl font-extrabold leading-tight text-white sm:text-4xl">{lesson.title}</h1>
+                  <p className="mt-3 max-w-2xl text-white/85">{lesson.summary}</p>
+                  {done && <span className="badge mt-4 bg-success-50 text-success-700"><CheckCircle2 className="h-3.5 w-3.5" /> Leçon validée</span>}
+                </div>
+              </div>
+
+              {/* onglets */}
+              <div ref={tabsRef} className="sticky top-14 z-30 scroll-mt-14 border-b border-line bg-white">
+                <div className="flex gap-6 overflow-x-auto px-6 sm:px-10" role="tablist">
+                  {TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      aria-selected={tab === t.id}
+                      onClick={() => setTab(t.id)}
+                      className={cn("whitespace-nowrap border-b-2 py-4 text-sm font-bold transition-colors", tab === t.id ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink")}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="max-w-3xl px-6 py-8 sm:px-10">
+                {tab === "cours" && (
+                  <article>
+                    <Text text={lesson.intro} className="text-lg" />
+                    {lesson.toolUrl && (
+                      <a href={lesson.toolUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5">
+                        Ouvrir l'outil de la leçon <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                    {lesson.sections.map((sec, i) => (
+                      <section key={i} className="mt-10">
+                        <h2 className="text-xl font-extrabold">{sec.title}</h2>
+                        <Text text={sec.content} className="mt-3" />
+                        {sec.tips && (
+                          <div className="mt-5 flex gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4">
+                            <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                            <p className="text-sm leading-relaxed"><span className="font-bold">Conseil : </span>{sec.tips}</p>
+                          </div>
+                        )}
+                      </section>
+                    ))}
+                    <div className="mt-12 flex flex-wrap gap-3 border-t border-line pt-6">
+                      <button onClick={() => goTab("exercice")} className="btn-dark">Passer à l'exercice <ArrowRight className="h-4 w-4" /></button>
+                      <button onClick={() => goTab("quiz")} className="btn-secondary">Aller au quiz</button>
+                    </div>
+                  </article>
+                )}
+
+                {tab === "exercice" && lesson.practicalCase && (
+                  <div>
+                    <h2 className="text-2xl font-extrabold">Mise en pratique</h2>
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      <div className="rounded-lg border border-line p-4">
+                        <p className="flex items-center gap-2 text-sm font-bold"><Target className="h-4 w-4 text-brand-700" /> Objectif</p>
+                        <p className="mt-2 text-sm leading-relaxed">{lesson.practicalCase.objective}</p>
+                      </div>
+                      <div className="rounded-lg border border-line p-4">
+                        <p className="flex items-center gap-2 text-sm font-bold"><PackageCheck className="h-4 w-4 text-brand-700" /> Livrable attendu</p>
+                        <p className="mt-2 text-sm leading-relaxed">{lesson.practicalCase.deliverable}</p>
+                      </div>
+                    </div>
+                    <h3 className="mt-8 font-extrabold">Étapes</h3>
+                    <div className="mt-3 rounded-lg bg-mist p-5"><Text text={lesson.practicalCase.instructions} className="text-[15px]" /></div>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <button onClick={() => goTab("notes")} className="btn-secondary">Noter mes résultats</button>
+                      <button onClick={() => goTab("quiz")} className="btn-dark">Passer au quiz <ArrowRight className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                )}
+
+                {tab === "notes" && (
+                  <div>
+                    <h2 className="text-2xl font-extrabold">Mes notes</h2>
+                    <p className="mt-1 text-ink-muted">Vos idées, vos prompts qui fonctionnent, le résultat de l'exercice. Elles sont enregistrées avec votre progression.</p>
+                    <textarea className="input mt-5 min-h-[220px] resize-y leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Mes notes" />
+                    <div className="mt-3 flex items-center gap-3">
+                      <button onClick={saveNotes} className="btn-dark" disabled={notesState === "saving"}>
+                        {notesState === "saving" && <Loader2 className="h-4 w-4 animate-spin" />} Enregistrer
+                      </button>
+                      {notesState === "saved" && <span className="text-sm font-bold text-success-700">Notes enregistrées</span>}
+                      {notesState === "error" && <span className="text-sm text-red-700">L'enregistrement a échoué, réessayez.</span>}
+                    </div>
+                  </div>
+                )}
+
+                {tab === "quiz" && <Quiz key={lesson.id} quiz={lesson.quiz} onPassed={onPassed} alreadyDone={done} previousScore={row?.quiz_score} />}
+
+                <nav className="mt-12 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+                  <Link to={`/parcours/${track.id}`} className="btn-ghost"><ArrowLeft className="h-4 w-4" /> Retour au parcours</Link>
+                  {nextLesson ? (
+                    done ? (
+                      <Link to={`/lecon/${track.id}/${nextLesson.id}`} className="btn-primary">Leçon suivante <ChevronRight className="h-4 w-4" /></Link>
+                    ) : (
+                      <span className="flex items-center gap-2 text-sm text-ink-muted"><Lock className="h-4 w-4" /> Réussissez le quiz pour débloquer la leçon suivante</span>
+                    )
+                  ) : (
+                    done && <Link to="/parcours" className="btn-primary">Parcours terminé · voir les autres parcours</Link>
+                  )}
+                </nav>
+              </div>
+            </>
           )}
-        </nav>
-      </article>
-    </TracingBeam>
+        </main>
+
+        {/* sommaire (ordinateur) */}
+        <aside className="hidden border-l border-line lg:block">
+          <div className="sticky top-14 max-h-[calc(100vh-56px)] overflow-y-auto">
+            <Contents track={track} currentId={lesson.id} />
+          </div>
+        </aside>
+      </div>
+
+      {/* sommaire (mobile) */}
+      {showContents && (
+        <div className="fixed inset-0 z-[100] lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowContents(false)} />
+          <div className="absolute inset-y-0 right-0 w-[88%] max-w-sm overflow-y-auto bg-white shadow-pop">
+            <div className="flex justify-end p-2">
+              <button onClick={() => setShowContents(false)} className="rounded-md p-2" aria-label="Fermer"><X className="h-5 w-5" /></button>
+            </div>
+            <Contents track={track} currentId={lesson.id} onNavigate={() => setShowContents(false)} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

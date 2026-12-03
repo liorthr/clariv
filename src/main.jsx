@@ -31,6 +31,16 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/inscription" element={<Login />} />
             <Route path="/merci" element={<Merci />} />
 
+            {/* Lecteur de leçon : plein écran, avec sa propre barre */}
+            <Route
+              path="/lecon/:trackId/:lessonId"
+              element={
+                <RequireAuth>
+                  <Lesson />
+                </RequireAuth>
+              }
+            />
+
             {/* Plateforme (connexion obligatoire) */}
             <Route
               element={
@@ -42,7 +52,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
               <Route path="/" element={<Dashboard />} />
               <Route path="/parcours" element={<Tracks />} />
               <Route path="/parcours/:trackId" element={<Track />} />
-              <Route path="/lecon/:trackId/:lessonId" element={<Lesson />} />
               <Route path="/aide" element={<Help />} />
               <Route path="/profil" element={<Profile />} />
               <Route
