@@ -12,7 +12,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "clariv", "database_id": "f1a4469d-b186-4a7f-ae11-49c3a50b3251" }
   ],
-  // ADMIN_EMAIL se règle dans le tableau de bord (Settings > Variables) ; on ne l'écrase pas au déploiement
+  // Email du compte administrateur (plusieurs emails possibles, séparés par des virgules)
+  "vars": { "ADMIN_EMAIL": "clariv.contact@gmail.com" },
   "keep_vars": true,
   "observability": { "enabled": true }
 }
