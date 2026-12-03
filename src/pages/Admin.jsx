@@ -96,6 +96,17 @@ export default function Admin() {
     setData((d) => ({ ...d, messages: d.messages.map((m) => (m.id === id ? { ...m, status } : m)) }));
   };
 
+  const toggleAccess = async (p) => {
+    const grant = p.subscription_status !== "manual";
+    if (!window.confirm(grant ? `Donner l'accès complet à ${p.email} sans paiement ?` : `Retirer l'accès de ${p.email} ?`)) return;
+    try {
+      const updated = await api.admin.setAccess(p.id, grant);
+      setData((d) => ({ ...d, profiles: d.profiles.map((x) => (x.id === p.id ? { ...x, ...updated } : x)) }));
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
   const resetPassword = async (p) => {
     if (!window.confirm(`Générer un nouveau mot de passe provisoire pour ${p.email} ? L'ancien ne fonctionnera plus.`)) return;
     try {
@@ -206,7 +217,12 @@ export default function Admin() {
                       {u.done} / {totalLessons}
                     </td>
                     <td className="px-5 py-3">
-                      {p.is_admin ? <span className="text-ink-muted">Admin</span> : p.subscription_status ? <span className={["trialing", "active"].includes(p.subscription_status) ? "font-bold text-success-700" : "font-bold text-gold-600"}>{{ trialing: "Essai", active: "Actif", past_due: "Impayé (relance)", canceled: "Résilié", unpaid: "Impayé" }[p.subscription_status] || p.subscription_status}</span> : <span className="text-ink-muted">Non payé</span>}
+                      {p.is_admin ? <span className="text-ink-muted">Admin</span> : p.subscription_status ? <span className={["trialing", "active"].includes(p.subscription_status) ? "font-bold text-success-700" : "font-bold text-gold-600"}>{{ trialing: "Essai", active: "Actif", past_due: "Impayé (relance)", canceled: "Résilié", unpaid: "Impayé", manual: "Accès offert" }[p.subscription_status] || p.subscription_status}</span> : <span className="text-ink-muted">Non payé</span>}
+                      {!p.is_admin && !["trialing", "active", "past_due"].includes(p.subscription_status) && (
+                        <button onClick={() => toggleAccess(p)} className="mt-1 block text-xs font-medium text-brand-700 hover:underline">
+                          {p.subscription_status === "manual" ? "Retirer l'accès" : "Donner l'accès"}
+                        </button>
+                      )}
                     </td>
                     <td className="px-5 py-3 text-ink-muted">{fmt(u.last)}</td>
                     <td className="px-5 py-3 text-right">

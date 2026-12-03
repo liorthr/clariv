@@ -13,7 +13,7 @@ import { getFullLesson } from "../../src/content/full.js";
 const DEFAULT_PRICE_MONTHLY = "price_1UibiWRPoHBbnJzZS993wk9I";
 const DEFAULT_PRICE_TRIAL = "price_1UibidRPoHBbnJzZQDkarGBs";
 const TRIAL_DAYS = 28;
-const ACCESS_STATUSES = ["trialing", "active", "past_due"]; // past_due : délai de grâce pendant que Stripe relance le paiement
+const ACCESS_STATUSES = ["trialing", "active", "past_due", "manual"]; // manual : accès offert par l'admin // past_due : délai de grâce pendant que Stripe relance le paiement
 const SUBSCRIPTION_RECHECK_HOURS = 6;
 // =====================================================================
 
@@ -562,6 +562,21 @@ async function route(method, path, request, env) {
       if (!["nouveau", "lu", "traité"].includes(b.status)) throw new HttpError(400, "Statut invalide.");
       await db.prepare("UPDATE contact_messages SET status = ? WHERE id = ?").bind(b.status, m[1]).run();
       return json({ ok: true });
+    }
+    m = path.match(/^admin\/users\/([\w-]+)\/access$/);
+    if (m && method === "POST") {
+      const b = await body(request);
+      const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(m[1]).first();
+      if (!u) throw new HttpError(404, "Membre introuvable.");
+      if (b.grant) {
+        await db.prepare("UPDATE users SET subscription_status = 'manual', plan = 'premium' WHERE id = ?").bind(u.id).run();
+      } else if (u.subscription_status === "manual") {
+        await db.prepare("UPDATE users SET subscription_status = NULL, plan = 'free' WHERE id = ?").bind(u.id).run();
+      } else if (u.stripe_subscription_id) {
+        throw new HttpError(400, "Ce membre a un abonnement Stripe : annulez-le depuis Stripe.");
+      }
+      const fresh = await db.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first();
+      return json(publicProfile(fresh, env));
     }
     m = path.match(/^admin\/users\/([\w-]+)\/reset-password$/);
     if (m && method === "POST") {

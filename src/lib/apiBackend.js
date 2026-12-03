@@ -80,6 +80,7 @@ export function createApiBackend() {
       listMessages: () => call("GET", "admin/messages"),
       setMessageStatus: (id, status) => call("PATCH", `admin/messages/${id}`, { status }),
       resetPassword: (userId) => call("POST", `admin/users/${userId}/reset-password`),
+      setAccess: (userId, grant) => call("POST", `admin/users/${userId}/access`, { grant }),
     },
   };
 }

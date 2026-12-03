@@ -179,6 +179,14 @@ export function createDemoBackend() {
         save(db);
         return { password: u.password };
       },
+      async setAccess(userId, grant) {
+        const db = load();
+        requireAdmin(db);
+        const p = db.profiles.find((x) => x.id === userId);
+        if (p) p.has_access = !!grant;
+        save(db);
+        return p;
+      },
       async setMessageStatus(id, status) {
         const db = load();
         requireAdmin(db);
