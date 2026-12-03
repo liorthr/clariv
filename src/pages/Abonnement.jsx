@@ -1,39 +1,68 @@
-import { useState } from "react";
+// Page de paiement (fin du test /form) — style de la page d'offre d'origine, branchée sur Stripe.
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { Check, Loader2, Lock, ShieldCheck } from "lucide-react";
-import Logo from "../components/Logo.jsx";
+import { motion } from "motion/react";
+import confetti from "canvas-confetti";
+import { Sparkles, Check, Shield, Loader2 } from "lucide-react";
 import DemoBanner from "../components/DemoBanner.jsx";
-import CourseCover from "../components/CourseCover.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { api } from "../lib/backend.js";
-import { TRACKS } from "../content/index.js";
 
-// Tarifs affichés (doivent correspondre aux prix configurés dans Stripe)
-const PRICE_PER_DAY = "0,87 €";
+// Doivent correspondre aux prix configurés dans Stripe
+const PRICE_PER_DAY = "0,87€";
 const TRIAL_DAYS = 28;
-const TRIAL_TOTAL = "24,36 €";
-const MONTHLY = "39,99 €";
+const TRIAL_TOTAL = "24,36€";
+const MONTHLY = "39,99€";
 
-const INCLUDED = [
-  "Les 6 parcours et leurs 29 leçons",
-  "Un exercice pratique à chaque leçon",
-  "Des quiz de validation et le suivi de votre progression",
-  "Vos notes personnelles enregistrées",
-  "Le support par message depuis la plateforme",
+const BENEFITS = [
+  "Accès aux 6 parcours et 29 leçons",
+  "Méthodes concrètes pour générer des revenus avec l'IA",
+  "Contenu adapté aux débutants",
+  "Exercices pratiques et quiz à chaque leçon",
+  "Support par message depuis la plateforme",
 ];
 
+const IMG_BEFORE = "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&crop=face";
+const IMG_AFTER = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=face";
+
+function Gauge({ position, border }) {
+  return (
+    <div className="h-2 rounded-full bg-gradient-to-r from-red-400 via-yellow-400 to-green-400">
+      <div className="relative">
+        <div className={`absolute ${position} -top-1 h-4 w-4 rounded-full border-2 bg-white ${border}`} />
+      </div>
+    </div>
+  );
+}
+
 export default function Abonnement() {
-  const { profile, user, refreshProfile } = useAuth();
-  const location = useLocation();
-  const canceled = new URLSearchParams(location.search).has("annule");
+  const { profile, refreshProfile } = useAuth();
+  const canceled = new URLSearchParams(useLocation().search).has("annule");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (canceled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const end = Date.now() + 1500;
+    const colors = ["#6366f1", "#8b5cf6", "#ec4899"];
+    const frame = () => {
+      confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors });
+      confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    };
+    frame();
+  }, [canceled]);
+
   if (profile?.has_access) return <Navigate to="/" replace />;
 
   const start = async () => {
-    if (!consent) return setError("Cochez la case pour continuer.");
+    if (!consent) {
+      setError("Cochez la case ci-dessus pour continuer.");
+      document.getElementById("consent")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -49,81 +78,133 @@ export default function Abonnement() {
   };
 
   const firstName = (profile?.full_name || "").split(" ")[0];
-  const total = TRACKS.reduce((n, t) => n + t.lessons.length, 0);
 
   return (
-    <div className="min-h-screen bg-mist">
+    <div className="min-h-screen bg-white">
       <DemoBanner />
-      <header className="border-b border-line-soft bg-white">
-        <div className="mx-auto flex h-16 max-w-page items-center justify-between px-4 sm:px-6">
-          <Logo to="/abonnement" size="sm" />
-          <span className="text-sm text-ink-muted">{user?.email}</span>
-        </div>
-      </header>
-
-      <main className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_420px] lg:py-14">
-        <section>
-          <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">
-            {firstName ? `${firstName}, votre programme est prêt` : "Votre programme est prêt"}
-          </h1>
-          <p className="mt-3 max-w-xl text-lg text-ink-soft">
-            Activez votre accès pour commencer dès maintenant : {TRACKS.length} parcours, {total} leçons pratiques avec exercices et quiz.
-          </p>
-          <div className="mt-8 grid grid-cols-3 gap-3">
-            {TRACKS.slice(0, 3).map((t) => (
-              <div key={t.id} className="overflow-hidden rounded-lg bg-white shadow-card">
-                <CourseCover track={t} label={false} />
-                <p className="px-3 py-2 text-xs font-bold leading-snug">{t.title}</p>
-              </div>
-            ))}
+      <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 py-4">
+        {/* bandeau fixe avec rappel de l'offre */}
+        <div className="sticky top-0 z-50 -mx-5 mb-6 flex items-center justify-between bg-gray-900 px-5 py-3">
+          <div>
+            <p className="text-xs text-gray-400">Essai de {TRIAL_DAYS} jours</p>
+            <p className="text-2xl font-bold text-white tabular">
+              {PRICE_PER_DAY}
+              <span className="text-sm font-medium text-gray-400"> /jour</span>
+            </p>
           </div>
-          <h2 className="mt-10 text-xl font-extrabold">Ce qui est inclus</h2>
-          <ul className="mt-4 space-y-3">
-            {INCLUDED.map((t) => (
-              <li key={t} className="flex gap-3">
-                <Check className="mt-0.5 h-5 w-5 shrink-0 text-success-600" /> {t}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <aside>
-          <div className="rounded-xl border border-line bg-white p-6 shadow-pop sm:p-8">
-            {canceled && <p className="mb-5 rounded-lg bg-gold-100 px-4 py-3 text-sm text-gold-600">Le paiement a été annulé. Vous pouvez reprendre quand vous voulez.</p>}
-            <p className="text-sm font-bold uppercase tracking-wide text-brand-700">Essai de {TRIAL_DAYS} jours</p>
-            <p className="mt-2 flex items-baseline gap-2">
-              <span className="text-5xl font-extrabold tracking-tight tabular">{PRICE_PER_DAY}</span>
-              <span className="text-lg font-bold text-ink-muted">/ jour</span>
-            </p>
-            <div className="mt-5 space-y-2 rounded-lg bg-mist p-4 text-sm">
-              <p className="flex justify-between gap-4"><span>Aujourd'hui ({TRIAL_DAYS} jours d'accès)</span><span className="font-bold tabular">{TRIAL_TOTAL}</span></p>
-              <p className="flex justify-between gap-4"><span>Ensuite, chaque mois</span><span className="font-bold tabular">{MONTHLY}</span></p>
-            </div>
-            <p className="mt-3 text-sm text-ink-muted">
-              Après {TRIAL_DAYS} jours, l'abonnement se poursuit automatiquement à {MONTHLY}/mois. Sans engagement : résiliable à tout moment depuis votre profil, avant la fin de l'essai pour ne pas être prélevé.
-            </p>
-
-            <label className="mt-5 flex items-start gap-3 text-sm leading-relaxed">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              <span>
-                Je demande l'accès immédiat à la formation et je reconnais perdre mon droit de rétractation pour ce contenu numérique dès l'accès ouvert. J'accepte le renouvellement mensuel décrit ci-dessus.
-              </span>
-            </label>
-
-            {error && <p className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
-
-            <button onClick={start} disabled={busy} className="btn-primary btn-lg mt-6 w-full">
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Commencer mon essai
+          <motion.div animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 1.5 }}>
+            <button onClick={start} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">
+              OBTENIR MON PLAN
             </button>
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-muted">
-              <Lock className="h-3.5 w-3.5" /> Paiement sécurisé par Stripe
-            </p>
+          </motion.div>
+        </div>
+
+        <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-5 text-center text-2xl font-bold text-gray-900">
+          {firstName ? `${firstName}, votre plan est prêt !` : "Votre plan est prêt !"}
+        </motion.h1>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-lg">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <p className="mb-3 font-semibold text-gray-600">Maintenant</p>
+              <img src={IMG_BEFORE} alt="Avant" className="mx-auto h-24 w-24 rounded-full object-cover grayscale" />
+              <div className="mt-3">
+                <p className="mb-1 text-sm text-gray-500">Compétences IA</p>
+                <Gauge position="left-1/4" border="border-yellow-400" />
+                <span className="mt-1 inline-block rounded-full bg-gray-800 px-2 py-0.5 text-xs text-white">Modéré</span>
+              </div>
+              <div className="mt-2">
+                <p className="mb-1 text-sm text-gray-500">Potentiel de revenus</p>
+                <div className="h-2 rounded-full bg-indigo-100">
+                  <div className="h-full w-1/3 rounded-full bg-indigo-500" />
+                </div>
+                <span className="text-xs text-gray-600">Limité</span>
+              </div>
+            </div>
+            <div className="text-center">
+              <p className="mb-3 font-semibold text-indigo-600">Objectif</p>
+              <div className="relative">
+                <img src={IMG_AFTER} alt="Après" className="mx-auto h-24 w-24 rounded-full object-cover" />
+                <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity, duration: 2 }} className="absolute -right-1 -top-1 rounded-full bg-green-500 px-2 py-0.5 text-xs text-white">
+                  28 j
+                </motion.div>
+              </div>
+              <div className="mt-3">
+                <p className="mb-1 text-sm text-gray-500">Compétences IA</p>
+                <Gauge position="left-3/4" border="border-green-500" />
+                <span className="mt-1 inline-block rounded-full bg-gray-800 px-2 py-0.5 text-xs text-white">Élevé</span>
+              </div>
+              <div className="mt-2">
+                <p className="mb-1 text-sm text-gray-500">Potentiel de revenus</p>
+                <div className="h-2 rounded-full bg-indigo-100">
+                  <div className="h-full w-4/5 rounded-full bg-indigo-500" />
+                </div>
+                <span className="text-xs font-medium text-indigo-600">Élevé</span>
+              </div>
+            </div>
           </div>
-          <p className="mt-4 flex items-start gap-2 px-1 text-xs text-ink-muted">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> Clariv ne voit ni ne stocke vos informations bancaires. Les résultats dépendent de votre implication : aucun revenu n'est garanti.
+          <p className="mt-4 text-center text-xs text-gray-400">Ceci n'est pas une garantie ou promesse de résultats.</p>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mb-6 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-200">
+          <div className="mb-4 flex items-center gap-2">
+            <Sparkles className="h-5 w-5" />
+            <span className="text-sm font-medium">ESSAI DE {TRIAL_DAYS} JOURS</span>
+          </div>
+          <div className="mb-2 flex items-baseline gap-2">
+            <span className="text-5xl font-bold tabular">{PRICE_PER_DAY}</span>
+            <span className="text-white/70">/jour</span>
+          </div>
+          <p className="mb-4 text-white/85">
+            Soit {TRIAL_TOTAL} aujourd'hui pour {TRIAL_DAYS} jours d'accès complet
           </p>
-        </aside>
-      </main>
+          <div className="rounded-xl bg-white/15 px-4 py-3 text-sm">
+            Puis <span className="font-bold">{MONTHLY}/mois</span>, sans engagement. Résiliable à tout moment, avant la fin de l'essai pour ne pas être prélevé.
+          </div>
+        </motion.div>
+
+        <div className="mb-6 space-y-3">
+          {BENEFITS.map((b, i) => (
+            <motion.div key={b} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.08 }} className="flex items-center gap-3">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100">
+                <Check className="h-4 w-4 text-green-600" />
+              </div>
+              <span className="text-gray-700">{b}</span>
+            </motion.div>
+          ))}
+        </div>
+
+        {canceled && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Le paiement a été annulé. Vous pouvez reprendre quand vous voulez.</p>}
+
+        <label id="consent" className="mb-5 flex items-start gap-3 rounded-xl bg-gray-50 p-4 text-sm leading-relaxed text-gray-700">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>
+            Je demande l'accès immédiat à la formation et je reconnais perdre mon droit de rétractation pour ce contenu numérique dès l'accès ouvert. J'accepte qu'après {TRIAL_DAYS} jours l'abonnement continue à {MONTHLY}/mois, résiliable à tout moment.
+          </span>
+        </label>
+
+        {error && (
+          <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+
+        <motion.div
+          animate={{ boxShadow: ["0 0 0 0 rgba(99, 102, 241, 0.4)", "0 0 0 20px rgba(99, 102, 241, 0)", "0 0 0 0 rgba(99, 102, 241, 0)"] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          className="rounded-2xl"
+        >
+          <button onClick={start} disabled={busy} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 text-lg font-bold text-white hover:bg-indigo-700 disabled:opacity-70">
+            {busy && <Loader2 className="h-5 w-5 animate-spin" />} COMMENCER MON ESSAI
+          </button>
+        </motion.div>
+
+        <div className="mt-5 flex items-center justify-center gap-2 text-sm text-gray-500">
+          <Shield className="h-5 w-5 text-green-600" />
+          <span>Paiement sécurisé par Stripe</span>
+        </div>
+        <p className="mt-3 pb-6 text-center text-xs text-gray-400">Clariv ne voit ni ne stocke vos informations bancaires.</p>
+      </div>
     </div>
   );
 }

@@ -14,15 +14,13 @@ const TABS = [
 const fmt = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 
 const ANSWER_LABELS = {
-  goal: "Objectif",
+  used_ai: "A déjà utilisé l'IA",
   age_range: "Âge",
-  situation: "Situation",
-  ai_level: "Niveau IA",
+  used_chatgpt: "ChatGPT",
   interests: "Sujets",
+  income_goal: "Objectif de revenus (1 an)",
   time: "Temps / semaine",
-  income_goal: "Objectif de revenus",
-  obstacle: "Frein principal",
-  sold_online: "A déjà vendu en ligne",
+  ai_level: "Niveau IA",
 };
 
 function toCSV(rows) {

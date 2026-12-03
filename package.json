@@ -13,6 +13,7 @@
     "dev:cloudflare": "npm run build && wrangler dev --local"
   },
   "dependencies": {
+    "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "lucide-react": "^0.460.0",
     "motion": "^14.14.0",
